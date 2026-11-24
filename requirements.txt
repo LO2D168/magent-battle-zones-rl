@@ -1,0 +1,8 @@
+# Simulator and notebook dependencies. Install PyTorch separately for your CPU/CUDA runtime.
+magent2==0.3.4
+pettingzoo==1.24.3
+gymnasium==0.29.1
+numpy==1.26.4
+pygame-ce==2.5.8
+Pillow==11.3.0
+matplotlib==3.10.7

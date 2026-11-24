@@ -1,0 +1,11 @@
+# Research skills
+
+Project skills are versioned under `.agents/skills/`. Invoke by skill name in either harness. If discovery varies by surface, ask the harness to read the named `SKILL.md` from the checkout before applying it. Each project skill is original Markdown with no install script, dependency bootstrap or external data transfer.
+
+| Capability | Project skill | Upstream candidate and decision |
+|---|---|---|
+| MARL research | `battle-marl-research` | TorchRL, EPyMARL and author repositories are algorithm references. Skill2Env PufferLib guidance targets a different adapter, and the inspected RLlib skill requires Ray and Context7. Keep the course adapter and use the primary papers. [Skill2Env PufferLib](https://github.com/NVlabs/Skill2Env/blob/main/SkillHub/skills/alterlab-pufferlib/SKILL.md), [RLlib skill](https://github.com/abelyaev-ai/ai_agentic_plugins/blob/main/ray-ecosystem/skills/rllib-multi-agent/SKILL.md) |
+| PyTorch profiling | `battle-profile-rollouts` | PyTorch's maintained BSD-3-Clause trace-analysis skill starts after a Chrome trace exists and uses pandas in its examples. Use an original local skill for simulator/actor/learner instrumentation without adding that dependency. [Pinned upstream](https://github.com/meta-pytorch/skills/blob/15ea40020f7ab0ad6645f78dca3b5634383e93c9/skills/profile-model/SKILL.md), [PyTorch profiler](https://docs.pytorch.org/docs/stable/profiler.html) |
+| Experimental evidence | `battle-experiment` | Trackio supplies an actual logging skill with remote sync and alert options. The project uses local JSON, Git evidence and no telemetry. [Pinned upstream](https://github.com/huggingface/skills/blob/d67b12054923df5bbfa07c5ff1331412deebdf4f/skills/huggingface-trackio/SKILL.md) |
+
+No third-party skill files, wheels, services or scripts were installed for these capabilities. Upstream revisions identify the examined PyTorch and Trackio alternatives. Neither alternative is a dependency. Project Markdown was checked locally for frontmatter/name/links. Existing `research`, `diagnosing-bugs` and `tdd` remain available when applicable. The global `cross-harness-resume` and `cross-harness-checkpoint` already implement continuation. The local ML-BTL `viva-drill` can be read for practice mechanics, or apply the one-question-at-a-time loop in the local learning directory.
