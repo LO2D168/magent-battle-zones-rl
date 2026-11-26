@@ -11,4 +11,8 @@ Use English for tracked work and Vietnamese with the team lead. Read the [team w
 
 ## Course invariants
 
+Before editing, reviewing or running either A notebook, use the [Kaggle section map and role policy](notebooks/submission/README.md). Identify the family, section and intended change in the PR. Use the corresponding team copy of the instructor's notebook on Kaggle GPU for all training, including smoke training. Use the checkout for source review, packaging, unit tests and inspection of downloaded artifacts.
+
+Implement learning changes in §§4–6. Preserve the course evaluation and export contracts throughout the notebook, including helpers, callers and any added cells. Keep diagnostics separate from official results. Run `python -m unittest discover -s tests -p test_kaggle_cells.py -v` before packaging. If the instructor updates a starter, compare its published version and document the changed contract before updating the pinned checks. A successful test or build establishes no Kaggle run or score. Record a completed version URL and its outputs before marking training complete.
+
 Preserve environment dynamics, execution-time observations, official evaluation code, metrics and seeds. Formal A uses one 3,600-second training budget across both settings per notebook. Follow the instructor's Staff Base exception, disclose sources and AI assistance, and record actual individual contributions. Freeze the submitted versions, exported models and B evaluation code by A close.

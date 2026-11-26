@@ -1,3 +1,3 @@
 # Development notebooks
 
-Treat notebooks as analysis clients of `battle_rl`. Start with `python -m battle_rl.smoke --workspace .. --ippo` for the starter reference. Commit concise, reproducible code and leave bulky outputs in the local artifacts directory. Use the submission generator for any notebook used as formal evidence.
+Use development notebooks to inspect outputs from the team's Kaggle runs. Keep bulky outputs in the local artifacts directory. For training, use the corresponding [Kaggle starter, team copy and section map](../submission/README.md).
