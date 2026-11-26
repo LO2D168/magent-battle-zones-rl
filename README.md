@@ -10,6 +10,8 @@ Three-person coursework repository. The value owner maintains VDN and integrates
 | Share an approved report | [Value](reports/value_based/) · [policy](reports/policy_based/) · [results](reports/results/) · [IEEE paper](report/) |
 | Prepare a submission | [Course requirements](docs/PROJECT_OVERVIEW.md) · [A/B freeze checklist](docs/SUBMISSION_CHECKLIST.md) |
 
-Follow the [daily workflow and formal A handoff](docs/ARCHITECTURE.md#daily-development-on-kaggle). Value, policy and report have separate owners and schedules. Each algorithm owner runs their own Kaggle notebook from their chosen commit. The lead brings the completed artifacts together at submission. Personal plans and draft reports stay local. An AI needs the repo owner's explicit request for the particular report before it can include that report in a Git push or PR.
+Value, policy and report have separate owners, branches and schedules. Each algorithm owner runs their own Kaggle notebook from their chosen commit. The report owner uses evidence as runs become available. The lead brings the completed artifacts together at submission. [Daily workflow, evidence handoff and milestones](docs/ARCHITECTURE.md)
+
+Personal plans and draft reports stay local. An AI needs the repo owner's explicit request for the particular report before it can include that report in a Git push or PR. [Publication rule](AGENTS.md#ai-publication-rule)
 
 The instructor maintains the submission instructions, datasets, Staff Base and links to both starters. [Course GitHub](https://github.com/kanh2002/magent-battle-zones-marl)
