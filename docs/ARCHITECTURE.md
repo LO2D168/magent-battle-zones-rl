@@ -2,13 +2,13 @@
 
 ## Ownership
 
-| Role | Owns | Handoff and review |
+| Owner | Independent work | Deliverable |
 |---|---|---|
-| Value owner / repo lead | VDN notebook, value experiments, Git integration and submission receipts | Sends value evidence to the writer. Reviews policy PRs and reconciles the two A submissions. |
-| Policy owner | MAPPO notebook, policy experiments and exported actors | Sends policy evidence to the writer. Reviews value PRs, checks actor reload and independently reproduces an evaluation. |
-| Report owner | Evidence tables, figures, Easy/Hard and transfer analysis, IEEE paper and contribution ledger | Traces each reported number to a run and saved Kaggle version. Asks both algorithm owners to verify method descriptions and results. |
+| Value owner / lead | Develops, trains and evaluates the value notebook on Kaggle. Manages final course submission. | Completed value version, two actors, family JSON and run manifest. |
+| Policy owner | Develops, trains and evaluates the policy notebook on Kaggle on their own schedule. | Completed policy version, two actors, family JSON and run manifest. |
+| Report owner | Writes the formulation, methods and analysis, prepares figures and records contributions. Checks each claim against evidence as it becomes available. | IEEE report with citations and links to the runs used. |
 
-All three review the nominee and its evidence. The lead records the exact filename and checksum. Each member prepares to explain both algorithms and the experimental protocol in the individual interview.
+Each member owns their branch, daily notebook and deliverables. The lead selects and records the B nominee when assembling the course submission. Each member prepares for the individual interview.
 
 ## Where work lives
 
@@ -26,20 +26,13 @@ All three review the nominee and its evidence. The lead records the exact filena
 
 ## Daily development on Kaggle
 
-1. **Start from the matching instructor notebook.** The value owner uses the VDN starter and the policy owner uses MAPPO. Each creates one private team copy with **Copy & Edit** and keeps using it. Enable GPU and attach the course dataset and Staff Base. Follow the [cell map](../notebooks/submission/README.md) for the sections each owner may edit.
-2. **Test one change in the family copy.** Use §4 for configuration and §§5–6 for learning changes. Run smoke training on Kaggle and reload both Easy and Hard exports. For a comparison keep seeds, map set, opponent and budget fixed. Record the run as development evidence. The report owner can use this time to prepare table layouts and trace existing evidence.
-3. **Bring the source back for review.** On a branch from current main, transfer the changed cells to the matching Git template. Inspect the diff for Kaggle outputs, generated revision cells and private notes. Run the protected-cell test, then push a scoped PR naming the family, sections changed and smoke outcome. The other algorithm owner reviews the change. The lead merges after review and CI. Both owners pull main before starting the next change.
-4. **Record the daily handoff.** Each member updates their [daily notebook](../notebooks/daily/template.ipynb) with completed work, commit or run references, and the next person's action. The report owner links preliminary figures to their development runs. Apply the [publication rule](../AGENTS.md) before including report content in a push or PR.
+1. The value and policy owners each use their own private Kaggle copy of the instructor's matching starter. Enable GPU and attach the authorized inputs. Develop, smoke-test and evaluate independently under the [cell policy](../notebooks/submission/README.md).
+2. Each algorithm owner syncs their own source cells to Git, runs the protected-cell check, and commits the selected configuration. Push the source branch for reproducibility. PRs integrate changes into main on each owner's schedule. A run can use that owner's branch commit before merge. Preserve that commit so the lead can retrieve it at submission.
+3. The report owner works on their own branch and timeline, starting with the problem, methods and table layouts. Cite a result when its saved run is available. Add the cross-family comparison once both sets of results exist.
+4. Each person records completed work and evidence in their [daily notebook](../notebooks/daily/template.ipynb). Apply the [publication rule](../AGENTS.md) to report content.
 
 ## Formal A run and handoff
 
-| When | Owner | Action and completion evidence |
-|---|---|---|
-| Both family PRs have merged | Lead | Check both templates have `SMOKE_TEST=False` and B's evaluator is ready. Pull main, record its full commit SHA and build all three notebooks once from that SHA. Give each owner their generated A file and the same SHA; retain the generated B file for freeze. |
-| The files are ready | Value and policy owners, in parallel | Import the matching file into the existing team Kaggle copy. Confirm the accelerator, attached inputs and printed revision. Use **Save Version → Save & Run All**. Record the direct link to the successful version, Easy/Hard/total training times, and all six official evaluation rows. Each notebook has 3,600 seconds total training for Easy and Hard. |
-| Each run finishes | Respective algorithm owner | Download the Easy/Hard inference actors and the family JSON from that version. Record filenames, SHA-256 and version URL in the [run manifest](../runs/README.md). Keep the two identically named JSON downloads separate. |
-| Both handoffs arrive | Report owner and lead | The report owner checks the rows against the saved outputs and uses the validated evidence for curves, comparison and transfer analysis. The lead combines the JSONs, verifies four actors, records the agreed B nominee and completes the [freeze and submission checklist](SUBMISSION_CHECKLIST.md). |
+Each algorithm owner sets `SMOKE_TEST=False`, packages only their family notebook at their chosen SHA, imports it into their private Kaggle copy and uses **Save Version → Save & Run All**. Verify six evaluated rows, Easy/Hard/total training times and both actors. Record the direct saved version URL, source SHA and model hashes in the [run manifest](../runs/README.md). If a run needs a fix, only that owner updates their source and reruns the affected notebook.
 
-If a run fails because an input or accelerator was missing, correct the Kaggle setup and retry the same packaged source. If the source must change, review and merge the fix, select the new common SHA, rebuild and use matching versions for submission. Keep failed or superseded runs labelled in the handoff.
-
-After the A freeze, use the frozen B evaluator and nominated actor with only the permitted path edits. The lead checks the submission receipts. Both algorithm owners verify the technical claims in the report before the report owner finalizes the IEEE paper.
+At the A deadline the lead collects the two saved versions, merges the two family JSONs and verifies the four actors. Record each A notebook's own SHA, the exact nominee and the frozen B evaluator's tagged revision in the [submission checklist](SUBMISSION_CHECKLIST.md). This is the integration point for the course. The report owner draws the final comparison from these results. After freeze, B uses the nominated actor and frozen evaluator with the permitted path edits.

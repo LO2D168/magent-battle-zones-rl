@@ -1,9 +1,21 @@
 import unittest
+from unittest.mock import patch
 
-from scripts.validate_submission import validate_a_rows
+from scripts.validate_submission import a_revisions, validate_a_rows
 
 
 class CourseResultsTests(unittest.TestCase):
+    def test_freeze_resolves_each_a_source_independently(self):
+        freeze = {"revision": "b" * 40}
+        self.assertEqual(a_revisions(freeze), dict.fromkeys(("value_based", "policy_based"), "b" * 40))
+        freeze["a_revisions"] = {"value_based": "1" * 40, "policy_based": "2" * 40}
+        with patch("scripts.validate_submission.subprocess.check_output",
+                   side_effect=["1" * 40 + "\n", "2" * 40 + "\n"]):
+            self.assertEqual(a_revisions(freeze), freeze["a_revisions"])
+        del freeze["a_revisions"]["policy_based"]
+        with self.assertRaisesRegex(ValueError, "both A source revisions"):
+            a_revisions(freeze)
+
     def test_v2_metrics_require_all_six_evaluated_pairs(self):
         rows = []
         for experiment, setting, count in (("easy_to_easy", "easy", 20),

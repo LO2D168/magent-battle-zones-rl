@@ -63,15 +63,30 @@ def validate_a_rows(evidence, family, name):
     require(actual == expected and len(rows) == len(expected), "Invalid or duplicated protocol rows")
 
 
+def a_revisions(freeze):
+    families = {"value_based", "policy_based"}
+    if "a_revisions" not in freeze:  # Earlier freeze records used one tagged revision.
+        return dict.fromkeys(families, freeze["revision"])
+    revisions = freeze["a_revisions"]
+    require(isinstance(revisions, dict) and set(revisions) == families, "Expected both A source revisions")
+    for revision in revisions.values():
+        require(isinstance(revision, str) and re.fullmatch(r"[0-9a-f]{40}", revision),
+                "Expected a full A source commit SHA")
+        resolved = subprocess.check_output(["git", "rev-parse", "--verify", f"{revision}^{{commit}}"], text=True)
+        require(resolved.strip() == revision, "A revision must identify a commit")
+    return revisions
+
+
 def validate_a(folder, freeze):
     import torch
 
     entries = json.loads((folder / "results_A.json").read_text(encoding="utf-8"))
     require(len(freeze["algorithms"]) == 2 and set(entries) == set(freeze["algorithms"]), "Expected two algorithms")
     require(set(freeze["algorithms"]) == {"value_based", "policy_based"}, "Expected both family keys")
+    revisions = a_revisions(freeze)
     for family, name in freeze["algorithms"].items():
         require(re.fullmatch(r"[a-z][a-z0-9_-]*", name), "Invalid algorithm filename")
-        notebook(folder / f"A_{family}.ipynb", freeze["revision"])
+        notebook(folder / f"A_{family}.ipynb", revisions[family])
         evidence = entries[family]
         duration = evidence["training_seconds"]
         require(type(duration) in (int, float) and 0 < duration <= 3600, "Invalid training duration")

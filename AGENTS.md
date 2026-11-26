@@ -11,6 +11,8 @@ Use English for tracked work and Vietnamese with the team lead. Read the [team w
 
 ## Course invariants
 
+Work on the assigned track independently. Each algorithm owner chooses their own source commit, Kaggle version and run schedule. The report owner writes and analyzes available evidence independently. Another member's PR, review, training run or sign-off is not a prerequisite for starting or completing a track. Aggregate family artifacts at submission.
+
 Before editing, reviewing or running either A notebook, use the [Kaggle section map and role policy](notebooks/submission/README.md). Identify the family, section and intended change in the PR. Use the corresponding team copy of the instructor's notebook on Kaggle GPU for all training, including smoke training. Use the checkout for source review, packaging, unit tests and inspection of downloaded artifacts.
 
 Implement learning changes in §§4–6. Preserve the course evaluation and export contracts throughout the notebook, including helpers, callers and any added cells. Keep diagnostics separate from official results. Run `python -m unittest discover -s tests -p test_kaggle_cells.py -v` before packaging. If the instructor updates a starter, compare its published version and document the changed contract before updating the pinned checks. A successful test or build establishes no Kaggle run or score. Record a completed version URL and its outputs before marking training complete.
