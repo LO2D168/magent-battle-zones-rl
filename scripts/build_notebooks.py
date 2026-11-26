@@ -15,12 +15,12 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT)
 
 
-def build(revision, out):
+def build(revision, out, templates=TEMPLATES):
     commit = git("rev-parse", "--verify", f"{revision}^{{commit}}").decode().strip()
     archive = git("archive", "--format=zip", commit, "src", "requirements.txt")
     encoded = base64.b64encode(archive).decode("ascii")
     out.mkdir(parents=True, exist_ok=True)
-    for name in TEMPLATES:
+    for name in templates:
         template = json.loads(git("show", f"{commit}:notebooks/submission/{name}"))
         bootstrap = f"""# Source tracked at Git commit {commit}
 import base64
@@ -57,9 +57,12 @@ sys.path.insert(0, str(source_dir / "src"))
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--revision", default="HEAD")
+    parser.add_argument("--notebook", choices=TEMPLATES, help="Package only the specified notebook")
     parser.add_argument("--out", type=Path, default=ROOT / "notebooks/generated")
     args = parser.parse_args()
-    print(f"Packaged three notebooks from {build(args.revision, args.out)}")
+    templates = (args.notebook,) if args.notebook else TEMPLATES
+    commit = build(args.revision, args.out, templates)
+    print(f"Packaged {', '.join(templates)} from {commit}")
 
 
 if __name__ == "__main__":
