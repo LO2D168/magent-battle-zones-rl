@@ -1,9 +1,15 @@
 # MAgent Battle-Zones RL
 
-Private coursework workspace for a three-person multi-agent reinforcement learning study. Subtask A compares a value-based and a policy-based method under a combined Easy and Hard training budget of 60 minutes per notebook. Subtask B evaluates one frozen policy on Hard.
+Three-person coursework repository. The value owner maintains VDN and integrates the submission, the policy owner maintains MAPPO, and the report owner turns verified runs into the IEEE paper. Start each algorithm from its instructor-linked Kaggle notebook. The repo contains source versions; measured results belong to completed runs.
 
-- Start with the [project overview](docs/PROJECT_OVERVIEW.md), [task board](docs/TASK_BOARD.md), and [reproduction guide](docs/REPRODUCE.md).
-- Read the [problem formulation](docs/PROBLEM_FORMULATION.md) and [algorithm comparison](docs/ALGORITHM_SELECTION.md) before implementing a learner.
-- Follow the [experiment protocol](docs/EXPERIMENT_PROTOCOL.md) and [submission checklist](docs/SUBMISSION_CHECKLIST.md).
+| I want to… | Start here |
+|---|---|
+| Edit value or policy code | [VDN notebook](notebooks/submission/A_value_based.ipynb) · [MAPPO notebook](notebooks/submission/A_policy_based.ipynb) · [upstream versions and build](notebooks/submission/README.md) |
+| Record today's work | Copy the [daily notebook](notebooks/daily/template.ipynb) to `notebooks/daily/YYYY-MM-DD-<role>.ipynb` |
+| Hand a run to the report owner | [Run manifest](runs/README.md) · [download and evaluate actors](models/README.md) |
+| Share an approved report | [Value](reports/value_based/) · [policy](reports/policy_based/) · [results](reports/results/) · [IEEE paper](report/) |
+| Prepare a submission | [Course requirements](docs/PROJECT_OVERVIEW.md) · [A/B freeze checklist](docs/SUBMISSION_CHECKLIST.md) |
 
-Keep the original course PDF, ZIP and starter kit alongside this repository. The setup checks their SHA-256 hashes and extracts the immutable package into a sibling vendor directory. Access course assets through the instructor or the authorized Kaggle dataset.
+The [repository architecture and team workflow](docs/ARCHITECTURE.md) describes ownership, review, evidence handoff and publication. Personal plans and draft reports stay local. An AI needs the repo owner's explicit request for the particular report before it can include that report in a Git push or PR.
+
+The instructor maintains the submission instructions, datasets, Staff Base and links to both starters. [Course GitHub](https://github.com/kanh2002/magent-battle-zones-marl)

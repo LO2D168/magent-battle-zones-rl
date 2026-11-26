@@ -40,7 +40,15 @@ with zipfile.ZipFile(io.BytesIO(source_archive)) as bundle:
     bundle.extractall(source_dir)
 sys.path.insert(0, str(source_dir / "src"))
 """
-        template["cells"][1]["source"] = bootstrap.splitlines(keepends=True)
+        if "team_source" in template["metadata"]:
+            # The course A notebooks already contain their complete training source.
+            template["cells"].insert(1, {
+                "cell_type": "code", "id": "team-revision", "metadata": {},
+                "execution_count": None, "outputs": [],
+                "source": [f'print("Training source revision: {commit}")'],
+            })
+        else:
+            template["cells"][1]["source"] = bootstrap.splitlines(keepends=True)
         template["metadata"]["battle_rl"] = {"source_revision": commit}
         (out / name).write_text(json.dumps(template, indent=1) + "\n", encoding="utf-8")
     return commit

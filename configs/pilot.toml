@@ -1,8 +1,0 @@
-# Initial development design. Profile before selecting a final budget allocation.
-training_seeds = [0, 1, 2]
-development_map_seeds = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110]
-training_opponent = "random"
-max_cycles = 500
-total_seconds = 3600
-easy_work_seconds = 1200
-shutdown_reserve_seconds = 30

@@ -1,41 +1,36 @@
-# Architecture
+# Repository architecture and team workflow
 
-```mermaid
-flowchart LR
-    course["Official ZIP and starter kit"] --> gate["Hash gate"]
-    gate --> sim["Immutable Battle-Zones engine"]
-    gate --> evaluator["Official evaluation functions"]
-    sim --> rollout["Rollouts and fixed alive slots"]
-    rollout --> trainers["VDN / QMIX and MAPPO trainers"]
-    trainers --> export["Local observation TorchScript actor"]
-    export --> evaluator
-    evaluator --> runs["Run records and results JSON"]
-    trainers --> runs
-    runs --> report["Version reports and IEEE report"]
-```
+## Ownership
 
-```mermaid
-sequenceDiagram
-    participant E as Environment
-    participant A as Shared actor or Q network
-    participant L as Learner
-    E->>A: Local observation batch for one team
-    A->>E: One action per alive slot
-    E->>L: Rewards, masks, terminations, truncations and optional state
-    L->>A: Parameter update
-    Note over A,L: Export includes the actor or Q network only
-```
+| Role | Owns | Handoff and review |
+|---|---|---|
+| Value owner / repo lead | VDN notebook, value experiments, Git integration and submission receipts | Sends value evidence to the writer. Reviews policy PRs and reconciles the two A submissions. |
+| Policy owner | MAPPO notebook, policy experiments and exported actors | Sends policy evidence to the writer. Reviews value PRs, checks actor reload and independently reproduces an evaluation. |
+| Report owner | Evidence tables, figures, Easy/Hard and transfer analysis, IEEE paper and contribution ledger | Traces each reported number to a run and saved Kaggle version. Asks both algorithm owners to verify method descriptions and results. |
 
-| Module | Responsibility and interface | Dependencies | Verification |
-|---|---|---|---|
-| `battle_rl.course` | `verify`, `extract`, `verify_tree`, `starter_namespace` | Standard library for integrity, installed course/PyTorch for evaluation | Hash and byte equality, safe paths, exact cell loading |
-| `battle_rl.evaluation` | `evaluate_a`, `evaluate_b`, `score_b` | Official starter functions | Matrix roles, counts, seeds and formula |
-| `battle_rl.budget` | `TrainingBudget.can_start` and `finish` | Monotonic clock | Clock injection, reserve and overrun |
-| `battle_rl.smoke` | Runtime API checks and `validate_policy` | Installed immutable simulator and PyTorch | Reset, symmetry, random episode, traced starter actor |
-| `battle_rl.freeze` | `notebook_digest` with two marked literal paths | Standard library | Cell hash and config-only changes |
-| Shared rollout and buffers (planned) | Fixed numerical slots, live action dispatch, per-agent terminal and episode boundary, final pre-reset observations and state | PettingZoo, NumPy, PyTorch | Dead slots, termination, replay, GAE |
-| Value-based trainer (planned) | `train(kit, budget, output_dir, seed, easy_deadline)`, target networks and a masked monotone mixer | Replay and shared local Q network | TD targets, masking, monotonicity, gradients, export |
-| Policy-based trainer (planned) | Same train contract, centralized critic and shared actor | Rollouts and critic | Masked GAE, clipped PPO, critic and gradient checks |
-| Notebook and evidence scripts | Build from one tracked revision, validate artifacts, group manifest metrics | Git and standard library, PyTorch for model QA | Notebook JSON, source SHA, freeze diff and CI |
+All three review the nominee and its evidence. The lead records the exact filename and checksum. Each member prepares to explain both algorithms and the experimental protocol in the individual interview.
 
-Course files, simulator sources, heavyweight artifacts and the personal learning directory are siblings of the Git checkout. Docs and lightweight evidence carry the decisions. The ML-BTL reference contributed registered ideas, manifest-derived rows, source verification, champion tracking and independent worktree review patterns.
+## Where work lives
+
+| Location | Contents and publication |
+|---|---|
+| `notebooks/submission/` | Editable VDN and MAPPO notebooks and the B evaluation template. Git commits version the code. Each formal Kaggle run also has its own saved version link. |
+| `src/battle_rl/`, `scripts/`, `tests/` | Shared environment checks, evaluation, notebook packaging, aggregation and freeze validation. Algorithm changes start in the relevant family notebook. |
+| `notebooks/daily/` | One short notebook per person and day with completed work, commit/run reference, observations and next handoff. Keep outputs clear and private drafts in `local/`. |
+| `runs/<run-id>/manifest.json` | Evidence index. Connects one run to code, seeds, time, Kaggle version and model hashes. |
+| `models/{value_based,policy_based}/<run-id>/` | Downloaded team TorchScript actors for evaluation. Share via the saved private Kaggle output and checksum. The local weights stay ignored by default. |
+| `reports/value_based/`, `reports/policy_based/` | Approved method write-ups. Use version or run ID in filenames. |
+| `reports/results/` | Approved measured comparisons and result files. Keep the two raw A downloads in separate run folders before combining. |
+| `report/` | Report owner's approved IEEE source or final PDF. Author drafts and analysis remain local until the lead identifies what to share. |
+| `local/`, `docs/agent/`, `notebooks/generated/` | Ignored personal preparation, handoffs and generated notebooks. |
+
+## A working day
+
+1. **Open a small branch.** Use `value/<change>`, `policy/<change>` or `report/<change>` from current main. State the change and intended check. Algorithm owners can work concurrently in separate checkouts. Keep private hypotheses in local notes.
+2. **Establish the reference.** Start with the matching course-derived notebook. Enable the short smoke configuration, attach the course data and Staff Base, and reload both Easy and Hard exports. Identify the baseline by Git commit and Kaggle version. For a development comparison, change one factor and hold seeds, map set, opponent and budget fixed. Keep smoke scores labelled.
+3. **Review and run.** Ask the other algorithm owner to review code and protocol. Commit the version to run. Build the notebooks from that commit, enable a Kaggle GPU and use Save Version → Save & Run All for the selected full run. The writer checks that each required case has metrics and both training phase times are recorded.
+4. **Hand off evidence.** Each algorithm owner downloads the two inference actors and family JSON, records their source and SHA-256, and links the manifest in the daily notebook. The writer checks a sample result against the source row, compares both methods at equal evaluation settings, and returns discrepancies to the owner before citing a number.
+5. **Merge and publish.** Open a scoped PR with the source revision, exact verification and reviewer. The lead reviews the file list. For reports, the lead names the specific file/version AI may publish. Stage that file alone if ignored. Use a PR description with links to authorized evidence. Keep private text and plots out of commits and the PR description.
+6. **Close a milestone.** The lead combines two A results, confirms the nominee with the team and records the A freeze. At B release, use the frozen evaluator and nominee. The writer reconciles the final tables, credits each actual contribution and obtains technical sign-off from both owners. [Submission checklist](SUBMISSION_CHECKLIST.md)
+
+A Git PR reviews team work. The course submission is complete when the lead checks the saved Kaggle version, required files and the course submission receipt.

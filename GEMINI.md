@@ -1,3 +1,3 @@
 # Antigravity workspace entry point
 
-Read the repository's canonical [AGENTS.md](AGENTS.md) before making changes. Use [AI workflow](docs/AI_WORKFLOW.md) to locate the current task and handoff.
+Follow [AGENTS.md](AGENTS.md), including the report publication rule before every push or PR. Use the [team workflow](docs/ARCHITECTURE.md) for role handoffs.

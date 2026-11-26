@@ -26,4 +26,4 @@ PYTHONPATH=magent-battle-zones-rl/src "$V" -m battle_rl.smoke --workspace . --ip
 
 The IPPO smoke imports original notebook definitions from SHA-verified local input. It runs short episodes and produces temporary actors. A source-faithful full reference uses `train_ippo` with the original `CFG` and seed 0 in both settings, exporting through `export_actor`; save the real run evidence and record resolved dependencies. Use the packaged evaluator for formal results.
 
-On Kaggle use the project-generated notebook, authorized attachment, GPU and the verified image. Recheck `pip check`, GPU type and resolved package versions before the final run. Record the package snapshot and use immutable artifacts for freezing. See [verification record](VERIFICATION.md).
+For Kaggle A, use the matching [course-derived notebook and its inputs](../notebooks/submission/README.md). Record GPU type and package versions for the final run. For evaluation of downloaded team actors, see the [model handoff](../models/README.md).

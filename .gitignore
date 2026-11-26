@@ -30,3 +30,33 @@ results_B.json
 *.fls
 *.fdb_latexmk
 *.log
+
+# Local preparation, including files retained from the original workspace.
+/local/
+/.agents/
+/algorithm_reports/
+/ideas/
+/configs/pilot.toml
+/docs/AI_WORKFLOW.md
+/docs/ALGORITHM_SELECTION.md
+/docs/COMPUTE_BUDGET.md
+/docs/FIRST_MILESTONE.md
+/docs/OPEN_QUESTIONS.md
+/docs/PROBLEM_FORMULATION.md
+/docs/RESEARCH_LOG.md
+/docs/ROADMAP.md
+/docs/SKILLS.md
+/docs/TASK_BOARD.md
+/docs/VERIFICATION.md
+/docs/EXPERIMENT_PROTOCOL.md
+/docs/TEAM_RESPONSIBILITIES.md
+
+# Share only the directory layout by default. Explicitly approved reports
+# can be staged individually with git add -f -- <path>.
+/report/*
+!/report/.gitkeep
+/reports/*/*
+!/reports/*/.gitkeep
+/models/*/*
+!/models/*/.gitkeep
+/notebooks/daily/local/

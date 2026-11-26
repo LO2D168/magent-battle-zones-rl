@@ -1,33 +1,21 @@
-# Verified project requirements
+# Course requirements
 
-## Course and scoring
+The instructor's GitHub lists the VDN and MAPPO starter notebooks, the Battle-Zones dataset and the Staff Base model. Its updated A instructions allow the supplied `base_policy_hard.pt` as a training opponent or initialization if disclosed. External pretrained weights are otherwise prohibited. Future B baselines are for evaluation. [Instructor README at the reviewed revision](https://github.com/kanh2002/magent-battle-zones-marl/blob/2f4a69e2e46cba7600c8602f05abebdcdbd81ef2/README.md) · [Assignment text](https://github.com/kanh2002/magent-battle-zones-marl/blob/2f4a69e2e46cba7600c8602f05abebdcdbd81ef2/description/main.tex)
 
-In a PettingZoo Parallel environment, two 81-agent teams use simultaneous discrete decisions on a 45 by 45 grid. Easy uses one fixed symmetric layout. Hard samples a mirror-symmetric layout at reset. Per-agent observation is 13 × 13 × 7, global state is 45 × 45 × 7, and each action space is Discrete(21). After elimination or 500 steps, the team with more survivors wins.
+Each A notebook trains Easy and Hard within **3,600 seconds combined** on a Kaggle GPU. Evaluation is timed separately. Export one TorchScript policy per setting. At execution each actor receives local float32 observations shaped `(N,13,13,7)` and returns `(N,21)` scores. Keep environment dynamics, official evaluation functions, metrics and seeds unchanged.
 
-| Deadline or date (ICT, UTC+7) | Course milestone |
+| Train → evaluate | Blue opponents | Episodes per opponent |
+|---|---|---:|
+| Easy → Easy | Random and Staff Base | 20 |
+| Hard → Hard | Random and Staff Base | 50 |
+| Easy → Hard, same Easy actor | Random and Staff Base | 50 |
+
+Use the original map seed `20261216` and the notebook's opponent setup. This yields six rows and 240 episodes per family. Report W/D/L, kill %, death % and K/D. Retain mean length as emitted by the evaluator.
+
+| Deadline (ICT, 23:59) | Deliverable |
 |---|---|
-| 18 Nov 2026 | Release |
-| 25 Nov 2026, planned | Hard base for A; confirm release |
-| 8 Dec 2026, 23:59 | A artifacts and code freeze |
-| 9 Dec 2026 | B baselines released per PDF |
-| 12 Dec 2026, 23:59 | Executed B evaluation, results and full analysis code |
-| 16 Dec 2026, 23:59 | IEEE PDF report |
-| After 16 Dec 2026 | Individual interview questions, schedule from course page |
+| 8 Dec 2026, A | Two completed Save & Run All version links with outputs, four actors, consolidated `results_A.json`, exact B nominee and code freeze. |
+| 12 Dec 2026, B | Frozen nominee as red, each released blue baseline for 50 Hard episodes. Submit executed evaluation, `results_B.json` and full analysis code. |
+| 16 Dec 2026, report | IEEE PDF, maximum eight pages excluding references/appendix. First page includes names, IDs, contributions and Kaggle links. Cover methods, learning curves, comparisons/ablations, transfer, B, limitations, citations and AI use. |
 
-A requires one self-contained Kaggle notebook per family, with executed outputs, two exported actors per family, one consolidated `results_A.json`, and one nomination for B. Use the following matrix and the starter evaluator with `EVAL_SEED = 20261216` and consecutive map seeds.
-
-| Train | Evaluate | Opponents | Episodes each |
-|---|---|---|---:|
-| Easy | Easy | Random and course base | 20 |
-| Hard | Hard | Random and course base | 50 |
-| Easy | Hard | Random and course base | 50 |
-
-B plays the frozen nominee as red against every released blue baseline on Hard for 50 episodes per baseline. Score each baseline as `0.8*(win + 0.5*draw) + 0.2*(kill_pct-death_pct+100)/200` and average. The PDF labels the formula provisional. Each of report, codebase, B score and interview is worth 25%.
-
-## Authority and discrepancies
-
-- The starter kit is a reference with 20 default episodes and an example `results.json` against Random. PDF §§4–5 governs counts, opponents and filenames.
-- The PDF mentions a Hard base release but requires a base opponent for each row. Obtain the official Easy pairing before A. The overlapping opponent bullets are recorded in [open questions](OPEN_QUESTIONS.md).
-- The starter labels pooled shared-parameter training as CTDE. Its value function uses local observations. Our MAPPO candidate explicitly conditions the critic on global training state.
-- PDF Table 1 calls for executed notebooks and §5 specifies an executed evaluation notebook. Freeze both A notebooks and the executable evaluation with the approved delivery path.
-- No authorization to redistribute the course assets was established from the provided files. The project keeps them in the workspace outside Git. Instructor updates were unavailable in supplied material.
+The distributed PDF assigns 25% each to report, codebase, B performance and individual interview. Consult the instructor for subsequent changes to the B score or delivery format. [Grading checklist](GRADING_CHECKLIST.md)
