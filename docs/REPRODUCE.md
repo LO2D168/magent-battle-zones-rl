@@ -21,9 +21,9 @@ mkdir -p ~/.venvs/rl-btl-build
 cp -a vendor/battle_zones ~/.venvs/rl-btl-build/
 "$V" -m pip install ~/.venvs/rl-btl-build/battle_zones
 "$V" -m pip check
-PYTHONPATH=magent-battle-zones-rl/src "$V" -m battle_rl.smoke --workspace . --ippo
+PYTHONPATH=magent-battle-zones-rl/src "$V" -m battle_rl.smoke --workspace .
 ```
 
-The IPPO smoke imports original notebook definitions from SHA-verified local input. It runs short episodes and produces temporary actors. A source-faithful full reference uses `train_ippo` with the original `CFG` and seed 0 in both settings, exporting through `export_actor`; save the real run evidence and record resolved dependencies. Use the packaged evaluator for formal results.
+This optional local check verifies the simulator and policy interface. Run training experiments, including smoke training, in the team's corresponding Kaggle notebook.
 
 For Kaggle A, use the matching [course-derived notebook and its inputs](../notebooks/submission/README.md). Record GPU type and package versions for the final run. For evaluation of downloaded team actors, see the [model handoff](../models/README.md).
