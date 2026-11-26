@@ -1,19 +1,14 @@
 # Battle-Zones project instructions
 
-This private coursework repo studies the official Battle-Zones simulator under the Kaggle budget. Use English for tracked work and Vietnamese when communicating with the team lead.
+Use English for tracked work and Vietnamese with the team lead. Read the [team workflow](docs/ARCHITECTURE.md) for role boundaries and the [submission checklist](docs/SUBMISSION_CHECKLIST.md) before packaging or freezing.
 
-## Ground rules
+## AI publication rule
 
-1. Course PDF and authorized updates govern submission. The original ZIP governs engine behavior and the original starter kit governs evaluation. See [verified requirements](docs/PROJECT_OVERVIEW.md) and [open questions](docs/OPEN_QUESTIONS.md).
-2. Preserve simulator bytes, observation and evaluation semantics. Export an actor that consumes local observations only. Avoid instructor baselines in training, model selection or development tuning. Use no external pretrained weights.
-3. Enforce and report a single 3,600-second training limit per notebook including both settings and learning-related selection. Ship executable source from one Git revision. Freeze both algorithm notebooks and the B evaluation before Subtask A closes.
-4. Keep course assets, weights, credentials, raw replays and global agent state local. Share within the authorized team. Attribute every adapted source, disclose AI assistance and record actual individual contributions.
-5. Keep changes surgical. Use explicit named manifests, preserve history and existing work, and avoid destructive Git commands. Use one writer per worktree and a separate branch/worktree per concurrent track.
+1. Personal plans, private handoffs and draft reports stay local. A general request to commit, push or create a PR is insufficient permission to publish a report. Obtain the repository owner's explicit instruction identifying each report and the version or changes to share. This applies to algorithm write-ups, result summaries, the paper and personal reports in any location or format, including notebook outputs, attachments and PR text.
+2. Stage exact paths. Inspect every outgoing commit and the PR body, including existing branch commits and files tracked before ignore rules were added. For an AI push run `python scripts/check_ai_push.py <remote-base> HEAD` first. With explicit approval pass `--allow-report <exact-path>` for each approved report only. For a new branch use the fetched PR base. For updates use the fetched remote branch tip. Check the complete PR range again before opening or updating a PR. Never bypass the check by renaming, moving or embedding content.
+3. Keep original course assets, staff weights, credentials, raw outputs and local learning material out of Git. A blank directory marker or daily notebook template contains no report. An authorization to prepare a report permits local drafting.
+4. Preserve existing changes and history. Use one writer per checkout and a separate branch/worktree for concurrent tracks. Run the narrowest relevant checks and record actual outcomes. Keep any agent handoff under ignored `docs/agent/`.
 
-## Workflow
+## Course invariants
 
-- Resume the active task from [task board](docs/TASK_BOARD.md) and the matching handoff using [AI workflow](docs/AI_WORKFLOW.md). Validate Git state before trusting handoff notes.
-- **Environment or policy interface** changes require [architecture](docs/ARCHITECTURE.md) and [reproduction](docs/REPRODUCE.md).
-- **Experiment** work starts with a prediction in ideas, an immutable configuration and the [experiment protocol](docs/EXPERIMENT_PROTOCOL.md). Record run evidence before changing version/champion status.
-- **Submission or freeze** work follows [submission checklist](docs/SUBMISSION_CHECKLIST.md). After freeze only authorized policy and baseline paths in the B configuration may change.
-- Finish work with the narrowest relevant tests, exact outcomes, evidence references and a checkpoint for substantial milestones.
+Preserve environment dynamics, execution-time observations, official evaluation code, metrics and seeds. Formal A uses one 3,600-second training budget across both settings per notebook. Follow the instructor's Staff Base exception, disclose sources and AI assistance, and record actual individual contributions. Freeze the submitted versions, exported models and B evaluation code by A close.

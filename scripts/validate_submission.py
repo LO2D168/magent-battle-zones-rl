@@ -40,6 +40,29 @@ def metrics(row):
     require(row["kd_ratio"] >= 0 and 1 <= row["mean_len"] <= 500, "Invalid K/D or mean length")
 
 
+def validate_a_rows(evidence, family, name):
+    expected = {(train, setting, episodes, opponent, SEED)
+                for train, setting, episodes in MATRIX_A for opponent in ("random", "base")}
+    rows = evidence["rows"]
+    if "family" in evidence:  # Course VDN/MAPPO v2 notebooks
+        require(evidence["family"] == family.replace("_", "-") and evidence["algorithm"] == name,
+                "Wrong result file for the nominated family or algorithm")
+        actual = set()
+        for row in rows:
+            require(row["status"] == "evaluated", "Missing official evaluation")
+            train, setting = row["experiment"].split("_to_")
+            require(row["setting"] == setting and row["metrics"]["setting"] == setting
+                    and row["episodes"] == row["metrics"]["episodes"], "Inconsistent evaluation row")
+            opponent = {"random": "random", "base_policy": "base"}[row["opponent"]]
+            actual.add((train, setting, row["episodes"], opponent, row["eval_seed"]))
+            metrics(row["metrics"])
+    else:  # Earlier team notebook format
+        actual = {(r["train"], r["setting"], r["episodes"], r["opponent"], r["seed"]) for r in rows}
+        for row in rows:
+            metrics(row)
+    require(actual == expected and len(rows) == len(expected), "Invalid or duplicated protocol rows")
+
+
 def validate_a(folder, freeze):
     import torch
 
@@ -52,13 +75,7 @@ def validate_a(folder, freeze):
         evidence = entries[family]
         duration = evidence["training_seconds"]
         require(type(duration) in (int, float) and 0 < duration <= 3600, "Invalid training duration")
-        expected = {(train, setting, episodes, opponent, SEED)
-                    for train, setting, episodes in MATRIX_A for opponent in ("random", "base")}
-        rows = evidence["rows"]
-        actual = {(r["train"], r["setting"], r["episodes"], r["opponent"], r["seed"]) for r in rows}
-        require(actual == expected and len(rows) == len(expected), "Invalid or duplicated protocol rows")
-        for row in rows:
-            metrics(row)
+        validate_a_rows(evidence, family, name)
         for setting in ("easy", "hard"):
             filename = f"{name}_{setting}.pt"
             require(sha256(folder / filename) == freeze["model_sha256"][filename], f"Model hash mismatch: {filename}")

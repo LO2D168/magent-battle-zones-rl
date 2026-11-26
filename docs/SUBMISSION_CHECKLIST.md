@@ -2,8 +2,8 @@
 
 ## A by 8 December 2026, 23:59 ICT
 
-- Build the two A notebooks and B evaluator from one committed revision, with a pinned authorized course attachment. Run both A notebooks top to bottom on Kaggle GPU, retaining outputs, dependency versions, seeds, timing and all expected rows (20/50/50 per opponent).
-- Retain two actors per family, named `<algo>_easy.pt` and `<algo>_hard.pt`. Merge notebook JSON outputs with `python scripts/collect_results_a.py <submission-dir>` and confirm the official schema.
+- Build both A notebooks and the B evaluator from one committed revision. Attach the course dataset and Staff Base for A. Configure the authorized original ZIP and starter input for B before freezing. Run A on Kaggle GPU with Save Version → Save & Run All. Record both specific completed version URLs, outputs, dependencies, seeds, Easy/Hard/total training time and all six evaluated rows per family (20/50/50 per opponent).
+- Retain four inference actors named `<algo>_easy.pt` and `<algo>_hard.pt`. Copy each family's downloaded `results_A.json` into the local submission folder as `results_A_value_based.json` or `results_A_policy_based.json`. Run `python scripts/collect_results_a.py <submission-dir>` to create one combined `results_A.json`. Place executed A notebooks and the generated B notebook in this folder under their original names.
 - Nominate one specific actor with its artifact SHA-256. Archive executed notebook SHA-256 hashes and raw original inputs privately. Freeze B executable content with `battle_rl.freeze.notebook_digest` and confirm the full analysis bundle.
 - Create an annotated tag, for example `git tag -a subtask-a-freeze -m "Freeze Subtask A and B evaluation"` only after producing the verified submission revision. Record the tag, full revision, family-to-algorithm mapping, nominee, all model SHA-256 values, and B digest in a local freeze record. Review actual submission before the deadline.
 - Run `python scripts/validate_submission.py A --folder <submission-dir> --freeze <freeze.json> --course ..` after installing the project or setting `PYTHONPATH=src`.
