@@ -12,7 +12,8 @@
     "sha256": "ca69a8827b65471b79f592b439ad42dcac1fe117ec0171f494ca48c7f71958ab",
     "local_archive": "outputs/20261127-vdn-v0/value-based-baseline-730304.ipynb",
     "comparison_commit": "820de6a8e524b33b92b28b11bd04df4b0629525d",
-    "comparison": "All source cells match the team value template at the comparison commit except the title (0) and training timer/export driver (15)."
+    "comparison": "All source cells match the team value template at the comparison commit except the title (0) and training timer/export driver (15).",
+    "kaggle_editor_url": "https://www.kaggle.com/code/lo2dcoder/value-based-baseline-730304/edit"
   },
   "hardware": {
     "device": "Tesla T4",
