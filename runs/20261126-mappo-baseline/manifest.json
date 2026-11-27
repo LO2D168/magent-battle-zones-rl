@@ -1,0 +1,153 @@
+{
+  "run_id": "20261126-mappo-baseline",
+  "family": "policy-based",
+  "algorithm": "mappo",
+  "algorithm_version": "mappo-starter-v2-baseline",
+  "status": "completed",
+  "run_type": "baseline",
+  "source_commit": "820de6a8e524b33b92b28b11bd04df4b0629525d",
+  "upstream_starter": "kimanh2002/policy-based-baseline (version 2)",
+  "kaggle_version_url": "https://www.kaggle.com/code/vanducdo/policy-based-baseline/notebook?scriptVersionId=374357976",
+  "train_seeds": {
+    "easy": 123,
+    "hard": 456
+  },
+  "eval_seed": 20261216,
+  "opponent_setup": {
+    "training_opponent_mode": "random",
+    "staff_base_policy_used_for_training": false,
+    "staff_base_policy_path": "/kaggle/input/models/kimanh2002/base-policy/pytorch/state3/1/base_policy_hard.pt"
+  },
+  "environment": {
+    "battle_zones": "1.0.0",
+    "magent2": "0.3.4",
+    "torch": "2.11.0+cu130"
+  },
+  "hardware": {
+    "device": "cuda",
+    "gpu": "Tesla T4",
+    "comparison_group": "kaggle-t4"
+  },
+  "training": {
+    "budget_seconds": 3600,
+    "actual_seconds": 3302.04,
+    "easy_seconds": 1498.9,
+    "hard_seconds": 1798.2,
+    "easy_steps": 174208,
+    "hard_steps": 210304
+  },
+  "artifacts": {
+    "easy_actor": {
+      "filename": "mappo_easy.pt",
+      "sha256": "0871943a6c10f594d5cd9f15fab703e0d7199d423034ba42244c06edb3819f27",
+      "local_path": "models/policy_based/20261126-mappo-baseline/mappo_easy.pt",
+      "download_location": "https://www.kaggle.com/code/vanducdo/policy-based-baseline/notebook?scriptVersionId=374357976"
+    },
+    "hard_actor": {
+      "filename": "mappo_hard.pt",
+      "sha256": "cd076f2191c86023a0ec4de18f79038ff2b48d43f336313e32dc84b014294041",
+      "local_path": "models/policy_based/20261126-mappo-baseline/mappo_hard.pt",
+      "download_location": "https://www.kaggle.com/code/vanducdo/policy-based-baseline/notebook?scriptVersionId=374357976"
+    }
+  },
+  "evaluation": [
+    {
+      "train": "easy",
+      "setting": "easy",
+      "opponent": "random",
+      "protocol": "official_A_v2",
+      "seeds": [20261216],
+      "episodes": 20,
+      "status": "evaluated",
+      "win": 1.0,
+      "draw": 0.0,
+      "loss": 0.0,
+      "kill_pct": 100.0,
+      "death_pct": 0.18518518518518517,
+      "kd_ratio": 540.0,
+      "mean_len": 54.4
+    },
+    {
+      "train": "easy",
+      "setting": "easy",
+      "opponent": "base_policy",
+      "protocol": "official_A_v2",
+      "seeds": [20261216],
+      "episodes": 20,
+      "status": "evaluated",
+      "win": 0.1,
+      "draw": 0.0,
+      "loss": 0.9,
+      "kill_pct": 75.0,
+      "death_pct": 97.77777777777777,
+      "kd_ratio": 0.7670454545454546,
+      "mean_len": 129.7
+    },
+    {
+      "train": "hard",
+      "setting": "hard",
+      "opponent": "random",
+      "protocol": "official_A_v2",
+      "seeds": [20261216],
+      "episodes": 50,
+      "status": "evaluated",
+      "win": 1.0,
+      "draw": 0.0,
+      "loss": 0.0,
+      "kill_pct": 100.0,
+      "death_pct": 0.04938271604938271,
+      "kd_ratio": 2025.0,
+      "mean_len": 37.98
+    },
+    {
+      "train": "hard",
+      "setting": "hard",
+      "opponent": "base_policy",
+      "protocol": "official_A_v2",
+      "seeds": [20261216],
+      "episodes": 50,
+      "status": "evaluated",
+      "win": 0.46,
+      "draw": 0.0,
+      "loss": 0.54,
+      "kill_pct": 86.88888888888889,
+      "death_pct": 89.30864197530865,
+      "kd_ratio": 0.972905722974841,
+      "mean_len": 196.56
+    },
+    {
+      "train": "easy",
+      "setting": "hard",
+      "opponent": "random",
+      "protocol": "official_A_v2",
+      "seeds": [20261216],
+      "episodes": 50,
+      "status": "evaluated",
+      "win": 1.0,
+      "draw": 0.0,
+      "loss": 0.0,
+      "kill_pct": 100.0,
+      "death_pct": 0.09876543209876543,
+      "kd_ratio": 1012.5,
+      "mean_len": 45.18
+    },
+    {
+      "train": "easy",
+      "setting": "hard",
+      "opponent": "base_policy",
+      "protocol": "official_A_v2",
+      "seeds": [20261216],
+      "episodes": 50,
+      "status": "evaluated",
+      "win": 0.04,
+      "draw": 0.02,
+      "loss": 0.94,
+      "kill_pct": 63.111111111111114,
+      "death_pct": 99.11111111111111,
+      "kd_ratio": 0.6367713004484304,
+      "mean_len": 99.16
+    }
+  ],
+  "notes": "Unmodified instructor v2 MAPPO starter executed on Kaggle Tesla T4 (Save & Run All) to establish the policy-based baseline. Future formal submission runs will be packaged via scripts/build_notebooks.py from a committed Git SHA."
+}
+
