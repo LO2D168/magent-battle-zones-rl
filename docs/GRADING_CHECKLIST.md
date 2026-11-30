@@ -7,4 +7,4 @@
 | B performance | 25% | Subtask B score from the officially released formula, against every released baseline. Preserve exact evidence. |
 | Interview | 25% | Every member independently explains code, math, CTDE, training/evaluation, experiments, design tradeoffs and limitations. Record real practice only. |
 
-All empirical grading claims are pending the actual experiments and submissions.
+Per the instructor's confirmation, grading evaluates research quality, implementation quality and ranking results, and supplied baselines (`base_policy_hard.pt`) are strictly prohibited during training (both weight initialization and opponent use) and reserved for evaluation only. All empirical grading claims are pending the actual experiments and submissions.
