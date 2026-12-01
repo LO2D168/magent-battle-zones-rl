@@ -4,6 +4,7 @@ Three-person coursework repository. The value owner maintains VDN and integrates
 
 | I want to… | Start here |
 |---|---|
+| Understand or work on a value version | [Version index and issues](notebooks/submission/versions/README.md) · [owner and Codex workflow](docs/VERSION_WORKFLOW.md) |
 | Start or change a training run | Open the matching [VDN starter on Kaggle](https://www.kaggle.com/code/kimanh2002/value-based-baseline) or [MAPPO starter on Kaggle](https://www.kaggle.com/code/kimanh2002/policy-based-baseline). Use the [section map, edit rules and Kaggle run workflow](notebooks/submission/README.md). |
 | Record today's work | Copy the [daily notebook](notebooks/daily/template.ipynb) to `notebooks/daily/YYYY-MM-DD-<role>.ipynb` |
 | Hand a run to the report owner | [Run manifest](runs/README.md) · [download and evaluate actors](models/README.md) |

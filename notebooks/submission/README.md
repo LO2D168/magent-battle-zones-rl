@@ -1,5 +1,7 @@
 # Notebook versions
 
+Use the [value version index](versions/README.md) to trace each design to its controls, source revisions, Kaggle runs and evidence. The three notebook paths below are the packaging entry points.
+
 | Team file | Starting code | Upstream |
 |---|---|---|
 | [A_value_based.ipynb](A_value_based.ipynb) | VDN, version 2 | [Instructor-linked Kaggle notebook](https://www.kaggle.com/code/kimanh2002/value-based-baseline) |
