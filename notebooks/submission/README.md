@@ -4,7 +4,7 @@ Use the [value version index](versions/README.md) to trace each design to its co
 
 | Team file | Starting code | Upstream |
 |---|---|---|
-| [A_value_based.ipynb](A_value_based.ipynb) | VDN, version 2 | [Instructor-linked Kaggle notebook](https://www.kaggle.com/code/kimanh2002/value-based-baseline) |
+| [A_value_based.ipynb](A_value_based.ipynb) | VDN v2 starter, with VDN-H8 value cells | [Instructor-linked Kaggle notebook](https://www.kaggle.com/code/kimanh2002/value-based-baseline) |
 | [A_policy_based.ipynb](A_policy_based.ipynb) | MAPPO, version 2 | [Instructor-linked Kaggle notebook](https://www.kaggle.com/code/kimanh2002/policy-based-baseline) |
 | [evaluation_B.ipynb](evaluation_B.ipynb) | Team B wrapper for the distributed starter kit's evaluator | [B protocol](../../docs/SUBMISSION_CHECKLIST.md) |
 
@@ -27,7 +27,7 @@ Section headings are the navigation keys in both Kaggle editors. The numbers in 
 | §1 Environment Setup (2) | Algorithm owner verifies the authorized dataset and dependencies. Adjust installation paths if needed. Preserve the distributed simulator and its dynamics. |
 | §2 Imports and Utilities (4, 5) | Add training dependencies and logging as needed. Preserve the supplied policy wrappers, sampling, team slots and observation stacking in cell 5. Keep the local actor input and the official seed setup intact. |
 | §3 Official Evaluation (7) | **Course-protected.** Keep the evaluator cell intact, including `run_episode`, `evaluate`, `EVAL_SEED=20261216` and metric definitions. Each owner checks their own notebook. |
-| §4 Experiment Configuration (9) | **Family owner edits.** Configure smoke mode, fixed training seeds, opponent pool/curriculum and Easy/Hard allocation. Preserve the combined 3,600-second limit. The starter's 25/30 minutes leaves a buffer. The staff model is the sole external-weight exception for training opponent or initialization; disclose any use. |
+| §4 Experiment Configuration (9) | **Family owner edits.** Configure smoke mode, fixed training seeds, opponent pool/curriculum and Easy/Hard allocation. Preserve the combined 3,600-second limit. The starter's 25/30 minutes leaves a buffer. Use the supplied Staff Base policy in evaluation. Team H8 and team snapshots may serve as training opponents. |
 | §5 Network Architecture (11) | **Value owner:** local Q-network, mixer and Q-to-logits export. **Policy owner:** actor, training-only centralized critic and actor export. Architectures may change within the assigned family. Every exported actor maps local float32 `(N,13,13,7)` to `(N,21)` logits. |
 | §6 Learning / Policy Optimization (13) | **Value owner:** replay, exploration, targets, value decomposition and TD loss. **Policy owner:** rollouts, advantage estimation, policy/value losses and optimizer. Both may change training-only reward shaping and hyperparameters. Keep global training information out of actor inference. |
 | §7 Train Easy and Hard (15) | Family owner may adapt learner calls and add training logs. Train two actors in this Kaggle run; retain separate phase timings, combined wall clock, cap enforcement and both exports. Keep evaluation outside training time. |

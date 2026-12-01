@@ -104,7 +104,9 @@
     {
       "id": "IQL-0-F",
       "question": "Do row-local features improve IQL learning at fixed budget?",
-      "components": ["F1"],
+      "components": [
+        "F1"
+      ],
       "kind": "LEARNER",
       "aliases": [
         "roadmap:V0-F"
@@ -119,10 +121,14 @@
       "verification": "Kaggle for empirical claims",
       "ticket": "03",
       "design_status": "SPEC_READY",
-      "evidence_status": "UNTESTED",
-      "run_ids": [],
+      "evidence_status": "SMOKE_PASS",
+      "run_ids": [
+        "20261201-iql0f-v1",
+        "20261201-iql0f-v2"
+      ],
       "blocker": null,
-      "decision": null
+      "decision": null,
+      "source": "source/IQL-0-F"
     },
     {
       "id": "V1",
@@ -139,10 +145,11 @@
       "verification": "Kaggle for empirical claims",
       "ticket": "04",
       "design_status": "SPEC_READY",
-      "evidence_status": "UNTESTED",
+      "evidence_status": "UNIT_PASS",
       "run_ids": [],
       "blocker": null,
-      "decision": null
+      "decision": null,
+      "source": "source/V1"
     },
     {
       "id": "V1-S",
@@ -159,10 +166,11 @@
       "verification": "Kaggle for empirical claims",
       "ticket": "04",
       "design_status": "SPEC_READY",
-      "evidence_status": "UNTESTED",
+      "evidence_status": "UNIT_PASS",
       "run_ids": [],
       "blocker": null,
-      "decision": null
+      "decision": null,
+      "source": "source/V1-S"
     },
     {
       "id": "V7",
@@ -179,15 +187,18 @@
       "verification": "Kaggle for empirical claims",
       "ticket": "05",
       "design_status": "SPEC_READY",
-      "evidence_status": "UNTESTED",
+      "evidence_status": "UNIT_PASS",
       "run_ids": [],
       "blocker": null,
-      "decision": null
+      "decision": null,
+      "source": "source/V7"
     },
     {
       "id": "V7-V4",
       "question": "Does scheduling the auxiliary coefficient reduce interference?",
-      "components": ["V7"],
+      "components": [
+        "V7"
+      ],
       "kind": "LEARNER",
       "aliases": [],
       "parents": [
@@ -200,10 +211,11 @@
       "verification": "Kaggle for empirical claims",
       "ticket": "05",
       "design_status": "SPEC_READY",
-      "evidence_status": "UNTESTED",
+      "evidence_status": "UNIT_PASS",
       "run_ids": [],
       "blocker": null,
-      "decision": null
+      "decision": null,
+      "source": "source/V7-V4"
     },
     {
       "id": "V2",
@@ -601,7 +613,7 @@
       "verification": "scenario and capability; RL only for a measured role",
       "ticket": "11",
       "design_status": "SPEC_READY",
-      "evidence_status": "UNTESTED",
+      "evidence_status": "UNIT_PASS",
       "run_ids": [],
       "blocker": null,
       "decision": null
@@ -694,7 +706,9 @@
     {
       "id": "B0+F1",
       "question": "Can local features help on the same learner without changing behavior policy?",
-      "components": ["F1"],
+      "components": [
+        "F1"
+      ],
       "kind": "TRAIN_SUPPORT",
       "aliases": [],
       "parents": [
@@ -820,7 +834,10 @@
     {
       "id": "H10",
       "question": "Which adviser helps the learner at acceptable coverage and latency?",
-      "components": ["V3","B0+O"],
+      "components": [
+        "V3",
+        "B0+O"
+      ],
       "kind": "SELECTION",
       "aliases": [],
       "parents": [],
@@ -914,10 +931,15 @@
       "verification": "Kaggle for empirical claims",
       "ticket": "17",
       "design_status": "SPEC_READY",
-      "evidence_status": "UNIT_PASS",
-      "run_ids": [],
+      "evidence_status": "SMOKE_PASS",
+      "run_ids": [
+        "20261201-v4-v8",
+        "20261201-v4-v9"
+      ],
       "blocker": null,
-      "decision": null
+      "decision": null,
+      "source": "source/V4",
+      "executed_source": "source/V4-Kaggle-v8-v9"
     },
     {
       "id": "V4-L4",
@@ -1031,7 +1053,8 @@
       "evidence_status": "UNIT_PASS",
       "run_ids": [],
       "blocker": null,
-      "decision": null
+      "decision": null,
+      "source": "source/V5a"
     },
     {
       "id": "V5b",
@@ -1947,7 +1970,10 @@
     {
       "id": "V1-S-O",
       "question": "Does a bot opponent help VDN-S at unchanged exploration?",
-      "components": ["B0+O","H10"],
+      "components": [
+        "B0+O",
+        "H10"
+      ],
       "kind": "ASSEMBLY",
       "aliases": [],
       "parents": [
@@ -1968,7 +1994,10 @@
     {
       "id": "V1-S-G-agent",
       "question": "Does a pinned tactical adviser help VDN-S with the base opponent?",
-      "components": ["V3","H10"],
+      "components": [
+        "V3",
+        "H10"
+      ],
       "kind": "ASSEMBLY",
       "aliases": [],
       "parents": [
@@ -1989,7 +2018,9 @@
     {
       "id": "V1-S-G-L",
       "question": "Can guided VDN-S benefit from snapshots without the auxiliary head?",
-      "components": ["B0+G+L"],
+      "components": [
+        "B0+G+L"
+      ],
       "kind": "ASSEMBLY",
       "aliases": [],
       "parents": [
@@ -2010,7 +2041,9 @@
     {
       "id": "V7-F1",
       "question": "Do local features help a twin-head learner?",
-      "components": ["F1"],
+      "components": [
+        "F1"
+      ],
       "kind": "ASSEMBLY",
       "aliases": [],
       "parents": [
@@ -2031,7 +2064,9 @@
     {
       "id": "V7-G",
       "question": "Does behavior guidance help at unchanged twin-head targets?",
-      "components": ["V3"],
+      "components": [
+        "V3"
+      ],
       "kind": "ASSEMBLY",
       "aliases": [],
       "parents": [
@@ -2052,7 +2087,9 @@
     {
       "id": "V7-O-L",
       "question": "Do snapshots improve V7 beyond the bot opponent alone?",
-      "components": ["B0+O+L"],
+      "components": [
+        "B0+O+L"
+      ],
       "kind": "ASSEMBLY",
       "aliases": [],
       "parents": [
@@ -2073,7 +2110,9 @@
     {
       "id": "V7-G-O-L",
       "question": "What do snapshots add once V7 uses both guidance and opponents?",
-      "components": ["V4"],
+      "components": [
+        "V4"
+      ],
       "kind": "ASSEMBLY",
       "aliases": [],
       "parents": [
@@ -2094,7 +2133,9 @@
     {
       "id": "V7-G-O-L-D",
       "question": "Does the teacher margin improve an already guided V7 league?",
-      "components": ["V5a"],
+      "components": [
+        "V5a"
+      ],
       "kind": "ASSEMBLY",
       "aliases": [],
       "parents": [
@@ -2115,7 +2156,9 @@
     {
       "id": "V7-G-O-L-R",
       "question": "Does exported residual assistance improve the guided V7 league?",
-      "components": ["V5b"],
+      "components": [
+        "V5b"
+      ],
       "kind": "ASSEMBLY",
       "aliases": [],
       "parents": [
@@ -2137,7 +2180,9 @@
     {
       "id": "V7-VDNS-Rexact-G-O-L",
       "question": "Does exact reward improve the same VDN-S assembly?",
-      "components": ["V4"],
+      "components": [
+        "V4"
+      ],
       "kind": "ASSEMBLY",
       "aliases": [],
       "parents": [
@@ -2159,7 +2204,10 @@
     {
       "id": "V7-PE-Rexact-G-O-L",
       "question": "Does PE improve the same exact-reward twin-head assembly?",
-      "components": ["R-exact","V4"],
+      "components": [
+        "R-exact",
+        "V4"
+      ],
       "kind": "ASSEMBLY",
       "aliases": [],
       "parents": [
@@ -2177,6 +2225,98 @@
       "run_ids": [],
       "blocker": null,
       "decision": null
+    },
+    {
+      "id": "IQL-0-F-G",
+      "question": "Offer H8 guidance in IQL exploration. Inspect action exposure and the matched course rows.",
+      "kind": "TRAIN_SUPPORT",
+      "aliases": [],
+      "parents": [
+        "IQL-0-F"
+      ],
+      "controls": [
+        "IQL-0-F"
+      ],
+      "change_and_gate": "Offer H8 guidance in IQL exploration. Inspect action exposure and the matched course rows.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "14",
+      "design_status": "SPEC_READY",
+      "evidence_status": "SMOKE_PASS",
+      "run_ids": [
+        "20261201-iql0fg-v3"
+      ],
+      "blocker": null,
+      "decision": null,
+      "source": "source/IQL-0-F-G"
+    },
+    {
+      "id": "IQL-0-F-GOR",
+      "question": "Change guidance temperature and schedule, add H8 opponents and mixed reward. Evaluate the whole package.",
+      "kind": "ASSEMBLY",
+      "aliases": [],
+      "parents": [
+        "IQL-0-F-G"
+      ],
+      "controls": [
+        "IQL-0-F-G"
+      ],
+      "change_and_gate": "Change guidance temperature and schedule, add H8 opponents and mixed reward. Evaluate the whole package.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "14",
+      "design_status": "SPEC_READY",
+      "evidence_status": "SMOKE_PASS",
+      "run_ids": [
+        "20261201-iql0fgor-v4"
+      ],
+      "blocker": null,
+      "decision": null,
+      "source": "source/IQL-0-F-GOR"
+    },
+    {
+      "id": "VDN-H8",
+      "question": "Use team-step replay and live-agent additive Double VDN. Pin a common snapshot pool for the direct control.",
+      "kind": "LEARNER",
+      "aliases": [],
+      "parents": [
+        "V5a"
+      ],
+      "controls": [
+        "V5a with a fixed opponent pool"
+      ],
+      "change_and_gate": "Use team-step replay and live-agent additive Double VDN. Pin a common snapshot pool for the direct control.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "32",
+      "design_status": "SPEC_READY",
+      "evidence_status": "SMOKE_PASS",
+      "run_ids": [
+        "20261201-vdn-h8-v11"
+      ],
+      "blocker": null,
+      "decision": null,
+      "source": "../A_value_based.ipynb"
+    },
+    {
+      "id": "VDN-H8-Survival",
+      "question": "Warm-start from v11. Mask attacks in a local disadvantage against multiple foes and fine-tune. Compare with VDN-H8 and a guard-only copy against H8.",
+      "kind": "ASSEMBLY",
+      "aliases": [],
+      "parents": [
+        "VDN-H8"
+      ],
+      "controls": [
+        "VDN-H8 plus the guard-only arm"
+      ],
+      "change_and_gate": "Warm-start from v11. Mask attacks in a local disadvantage against multiple foes and fine-tune. Compare with VDN-H8 and a guard-only copy against H8.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "32",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNIT_PASS",
+      "run_ids": [
+        "20261201-vdn-h8-survival-v1"
+      ],
+      "blocker": "Kaggle GPU scheduling",
+      "decision": null,
+      "source": "source/VDN-H8-Survival"
     }
   ]
 }
