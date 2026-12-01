@@ -1,0 +1,2322 @@
+{
+  "schema_version": 1,
+  "description": "The lead records a new run ID, source revision, evidence status and edge decision as evidence arrives. Ticket keys resolve through the version index. Null means unrecorded or pending. Controls may name a configuration to pin in the version card.",
+  "nodes": [
+    {
+      "id": "V0",
+      "question": "Can the recorded execution anchor a reproducible course comparison?",
+      "evaluation_report": "reports/results/20261127-vdn-v0.md",
+      "kind": "COURSE_BASELINE",
+      "aliases": [
+        "course:VDN-V0"
+      ],
+      "parents": [],
+      "controls": [],
+      "change_and_gate": "Instructor VDN run. Audit source and missing artifacts before reusing it as a control. Keep the six observed rows at their recorded precision.",
+      "verification": "audit existing run",
+      "ticket": "01",
+      "design_status": "SPEC_READY",
+      "evidence_status": "EXECUTED_PARTIAL_PROVENANCE",
+      "run_ids": [
+        "20261127-vdn-v0"
+      ],
+      "blocker": "Completed version URL, source SHA if available, original JSON and downloaded actor hashes pending.",
+      "decision": null
+    },
+    {
+      "id": "Q",
+      "question": "Does the terminal target reduce to the observed reward?",
+      "kind": "LEARNER",
+      "aliases": [],
+      "parents": [],
+      "controls": [],
+      "change_and_gate": "Tabular Bellman reference. Hand-calculate terminal and continuing targets.",
+      "verification": "toy first; DQN/DD screening if used as a trained control",
+      "ticket": "02",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "DQN",
+      "question": "Does replay select the executed action while the target stays fixed?",
+      "kind": "LEARNER",
+      "aliases": [],
+      "parents": [
+        "Q"
+      ],
+      "controls": [
+        "Q"
+      ],
+      "change_and_gate": "Replace the table with a neural Q function, replay and target network. Gather the executed action and check target weights between syncs.",
+      "verification": "toy first; DQN/DD screening if used as a trained control",
+      "ticket": "02",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "DD",
+      "question": "Does decoupled selection reduce overestimation on a controlled example?",
+      "kind": "LEARNER",
+      "aliases": [],
+      "parents": [
+        "DQN"
+      ],
+      "controls": [
+        "DQN"
+      ],
+      "change_and_gate": "Select the next action online and evaluate with the target network. Make the two networks prefer different actions in a toy batch.",
+      "verification": "toy first; DQN/DD screening if used as a trained control",
+      "ticket": "02",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "IQL-0",
+      "question": "What does personal TD learn when surviving teammates share weights?",
+      "kind": "LEARNER",
+      "aliases": [
+        "roadmap:V0"
+      ],
+      "parents": [
+        "DD"
+      ],
+      "controls": [
+        "DD"
+      ],
+      "change_and_gate": "Share local Q across agents and stop personal TD on death. Check that a surviving teammate can still bootstrap.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "03",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "IQL-0-F",
+      "question": "Do row-local features improve IQL learning at fixed budget?",
+      "components": [
+        "F1"
+      ],
+      "kind": "LEARNER",
+      "aliases": [
+        "roadmap:V0-F"
+      ],
+      "parents": [
+        "IQL-0"
+      ],
+      "controls": [
+        "IQL-0"
+      ],
+      "change_and_gate": "Add features derived from each local crop. Perturb other batch rows and compare learning AUC with identical reward and backbone.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "03",
+      "design_status": "SPEC_READY",
+      "evidence_status": "SMOKE_PASS",
+      "run_ids": [
+        "20261201-iql0f-v1",
+        "20261201-iql0f-v2"
+      ],
+      "blocker": null,
+      "decision": null,
+      "source": "source/IQL-0-F"
+    },
+    {
+      "id": "V1",
+      "question": "How does a joint team objective compare with personal TD under matched conditions?",
+      "parent_binding": "Instructor value starter for code; original roadmap compared the individual objective at IQL-0.",
+      "kind": "LEARNER",
+      "aliases": [],
+      "parents": [],
+      "controls": [
+        "course V0 after source parity audit",
+        "IQL-0 for the family comparison"
+      ],
+      "change_and_gate": "Sum live utilities with fixed divisor 81 and train on team Double TD. Audit starter equivalence against V0 and compare to IQL-0 as a family comparison when available.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "04",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNIT_PASS",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null,
+      "source": "source/V1"
+    },
+    {
+      "id": "V1-S",
+      "question": "Can a state-only offset improve TD fitting without changing local action ranking?",
+      "kind": "LEARNER",
+      "aliases": [],
+      "parents": [
+        "V1"
+      ],
+      "controls": [
+        "V1"
+      ],
+      "change_and_gate": "Add an action-independent training-state baseline. Zero it to recover V1 targets. Explain how it can change fitting while leaving the local greedy order intact.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "04",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNIT_PASS",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null,
+      "source": "source/V1-S"
+    },
+    {
+      "id": "V7",
+      "question": "Can personal TD improve learning before conflicting gradients dominate?",
+      "kind": "LEARNER",
+      "aliases": [],
+      "parents": [
+        "V1-S"
+      ],
+      "controls": [
+        "V1-S"
+      ],
+      "change_and_gate": "Add personal TD to the shared encoder. Match the team path at zero auxiliary weight and test a personal death during a continuing episode.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "05",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNIT_PASS",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null,
+      "source": "source/V7"
+    },
+    {
+      "id": "V7-V4",
+      "question": "Does scheduling the auxiliary coefficient reduce interference?",
+      "components": [
+        "V7"
+      ],
+      "kind": "LEARNER",
+      "aliases": [],
+      "parents": [
+        "V7"
+      ],
+      "controls": [
+        "V7"
+      ],
+      "change_and_gate": "Vary the auxiliary weight schedule. Record gradient norms and cosine when the two objectives disagree.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "05",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNIT_PASS",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null,
+      "source": "source/V7-V4"
+    },
+    {
+      "id": "V2",
+      "question": "Does a richer monotone mixer earn its extra compute?",
+      "kind": "LEARNER",
+      "aliases": [],
+      "parents": [
+        "V1"
+      ],
+      "controls": [
+        "V1"
+      ],
+      "change_and_gate": "Replace the additive mixer with state-conditioned QMIX. Increase one live utility at fixed context and check monotonicity and compute cost.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "06",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "V2-PE",
+      "question": "Do per-agent context weights help while preserving slot symmetry?",
+      "kind": "LEARNER",
+      "aliases": [],
+      "parents": [
+        "V2"
+      ],
+      "controls": [
+        "V2"
+      ],
+      "change_and_gate": "Generate mixer weights from pre-action agent context. Permute utilities, masks and features together and check all-dead slots.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "06",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "PE-linear",
+      "question": "Do learned positive weights improve on unit weights?",
+      "kind": "LEARNER",
+      "aliases": [],
+      "parents": [
+        "V2-PE"
+      ],
+      "controls": [
+        "V1-S with matched bias"
+      ],
+      "change_and_gate": "Test positive linear weights against V1-S with unit weights and identical bias.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "06",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "PE-nonlinear",
+      "question": "Does nonlinearity add enough value at equal time and steps?",
+      "kind": "LEARNER",
+      "aliases": [],
+      "parents": [
+        "PE-linear"
+      ],
+      "controls": [
+        "PE-linear"
+      ],
+      "change_and_gate": "Introduce nonlinear monotone mixing. Hold context features fixed and compare score per minute.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "06",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "V7-PE",
+      "question": "How much of the change comes from the auxiliary head and how much from the PE mixer?",
+      "kind": "LEARNER",
+      "aliases": [],
+      "parents": [
+        "V7",
+        "V2-PE"
+      ],
+      "controls": [
+        "V7",
+        "V2-PE"
+      ],
+      "change_and_gate": "Use the same auxiliary head as V7 and the same PE mixer as V2-PE. Run both direct controls to attribute the two effects.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "07",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "H0",
+      "question": "Can seeded random play provide a repeatable control?",
+      "kind": "HEURISTIC",
+      "aliases": [],
+      "parents": [],
+      "controls": [],
+      "change_and_gate": "Record seeded random actions as the capability control.",
+      "verification": "scenario and capability; RL only for a measured role",
+      "ticket": "08",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "H1",
+      "question": "Does greedy local pursuit improve engagement on the same scenarios?",
+      "kind": "HEURISTIC",
+      "aliases": [],
+      "parents": [
+        "H0"
+      ],
+      "controls": [
+        "H0"
+      ],
+      "change_and_gate": "Test local greedy pursuit with a visible target, no target and a map boundary.",
+      "verification": "scenario and capability; RL only for a measured role",
+      "ticket": "08",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "H2",
+      "question": "Does estimated allied support concentrate hits efficiently?",
+      "kind": "HEURISTIC",
+      "aliases": [],
+      "parents": [
+        "H1"
+      ],
+      "controls": [
+        "H1"
+      ],
+      "change_and_gate": "Score focus fire using HP and allied support. Vary support across two targets and verify damage semantics in the course environment.",
+      "verification": "scenario and capability; RL only for a measured role",
+      "ticket": "08",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "H2-M",
+      "question": "Does marginal scoring avoid redundant hits on a covered target?",
+      "kind": "HEURISTIC",
+      "aliases": [],
+      "parents": [
+        "H2"
+      ],
+      "controls": [
+        "H2"
+      ],
+      "change_and_gate": "Use marginal kill contribution. A target already covered by allies should gain little from another hit.",
+      "verification": "scenario and capability; RL only for a measured role",
+      "ticket": "08",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "H3",
+      "question": "Does the local force ratio change when engagement is worthwhile?",
+      "kind": "HEURISTIC",
+      "aliases": [],
+      "parents": [
+        "H2"
+      ],
+      "controls": [
+        "H2"
+      ],
+      "change_and_gate": "Vary nearby friend and opponent counts while holding HP and distance fixed.",
+      "verification": "scenario and capability; RL only for a measured role",
+      "ticket": "09",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "H4",
+      "question": "Does coordination reduce congestion without excessive avoidance?",
+      "kind": "HEURISTIC",
+      "aliases": [],
+      "parents": [
+        "H3"
+      ],
+      "controls": [
+        "H3"
+      ],
+      "change_and_gate": "Add congestion and movement risk. Test a crowded passage and measure rollout latency.",
+      "verification": "scenario and capability; RL only for a measured role",
+      "ticket": "09",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "H4-R",
+      "question": "Does separating current risk fix decisions when the destination changes?",
+      "kind": "HEURISTIC",
+      "aliases": [],
+      "parents": [
+        "H4"
+      ],
+      "controls": [
+        "H4"
+      ],
+      "change_and_gate": "Separate risk at the current position from destination risk. Check attack-before-move on the actual environment.",
+      "verification": "scenario and capability; RL only for a measured role",
+      "ticket": "09",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "H5",
+      "question": "Does recovery help agents return to useful activity?",
+      "kind": "HEURISTIC",
+      "aliases": [],
+      "parents": [
+        "H4"
+      ],
+      "controls": [
+        "H4"
+      ],
+      "change_and_gate": "Add recovery-zone utility. Measure rejoining and idle time alongside survival.",
+      "verification": "scenario and capability; RL only for a measured role",
+      "ticket": "10",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "H5-C",
+      "question": "Does normalized benefit avoid excessive travel or idling?",
+      "kind": "HEURISTIC",
+      "aliases": [],
+      "parents": [
+        "H5"
+      ],
+      "controls": [
+        "H5"
+      ],
+      "change_and_gate": "Normalize the benefit of moving to recover. Test full HP, unavailable zones and a nearby opponent.",
+      "verification": "scenario and capability; RL only for a measured role",
+      "ticket": "10",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "H5-Risk",
+      "question": "At equal healing, does risk reduction lead to better recovery choices?",
+      "kind": "HEURISTIC",
+      "aliases": [],
+      "parents": [
+        "H5-C"
+      ],
+      "controls": [
+        "H5-C"
+      ],
+      "change_and_gate": "Use predicted risk reduction at equal healing. Check that safer choices still rejoin.",
+      "verification": "scenario and capability; RL only for a measured role",
+      "ticket": "10",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "H6",
+      "question": "Does HP-dependent recovery improve return to activity?",
+      "kind": "HEURISTIC",
+      "aliases": [],
+      "parents": [
+        "H5"
+      ],
+      "controls": [
+        "H5"
+      ],
+      "change_and_gate": "Compare recovery versus activity across an HP sweep. Record which implementation is used.",
+      "verification": "scenario and capability; RL only for a measured role",
+      "ticket": "11",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "H6A",
+      "question": "Does squared need produce sensible monotonic behavior?",
+      "family": "H6",
+      "kind": "HEURISTIC",
+      "aliases": [],
+      "parents": [
+        "H5"
+      ],
+      "controls": [
+        "H5"
+      ],
+      "change_and_gate": "Implement H6 with squared recovery need. Verify monotonicity at fixed danger.",
+      "verification": "scenario and capability; RL only for a measured role",
+      "ticket": "11",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "H6B",
+      "question": "Are implicit hit thresholds sufficient to match explicit HP weighting?",
+      "family": "H6",
+      "kind": "HEURISTIC",
+      "aliases": [],
+      "parents": [
+        "H5"
+      ],
+      "controls": [
+        "H5",
+        "H6A"
+      ],
+      "change_and_gate": "Implement H6 with implicit hit thresholds. Compare to H6A on identical scenarios.",
+      "verification": "scenario and capability; RL only for a measured role",
+      "ticket": "11",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "H7",
+      "question": "Does scaling risk by local disadvantage improve engagement choices?",
+      "kind": "HEURISTIC",
+      "aliases": [],
+      "parents": [
+        "H6"
+      ],
+      "controls": [
+        "selected H6A or H6B"
+      ],
+      "change_and_gate": "Pin the selected H6 implementation and vary local disadvantage at fixed HP.",
+      "verification": "scenario and capability; RL only for a measured role",
+      "ticket": "11",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "H8",
+      "question": "Do the component scores cooperate or double-count the same signal?",
+      "kind": "HEURISTIC",
+      "aliases": [],
+      "parents": [
+        "H7"
+      ],
+      "controls": [
+        "H7"
+      ],
+      "change_and_gate": "Fuse the modules and toggle each to detect repeated signals.",
+      "verification": "scenario and capability; RL only for a measured role",
+      "ticket": "11",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNIT_PASS",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "H8-V4",
+      "question": "Does normalizing one component at a time improve fused rankings?",
+      "kind": "HEURISTIC",
+      "aliases": [],
+      "parents": [
+        "H8"
+      ],
+      "controls": [
+        "H8"
+      ],
+      "change_and_gate": "Normalize utility scales and substitute one component per scenario.",
+      "verification": "scenario and capability; RL only for a measured role",
+      "ticket": "11",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "H8−M5",
+      "question": "What contribution remains attributable to M5 in the complete scorer?",
+      "parent_binding": "Choose H8 or H8-V4 and disable only M5 in that exact scorer.",
+      "kind": "HEURISTIC",
+      "aliases": [
+        "H8-M5"
+      ],
+      "parents": [
+        "H8"
+      ],
+      "controls": [
+        "identical H8 or H8-V4 with M5 enabled"
+      ],
+      "change_and_gate": "Disable only M5 in one pinned H8 or H8-V4 configuration and compare against that exact parent.",
+      "verification": "scenario and capability; RL only for a measured role",
+      "ticket": "11",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "H9",
+      "question": "Do tuned weights generalize beyond the development scenarios?",
+      "kind": "HEURISTIC",
+      "aliases": [],
+      "parents": [
+        "H8"
+      ],
+      "controls": [
+        "untuned H8"
+      ],
+      "change_and_gate": "Tune weights only when justified by teacher utility or opponent needs. Validate on held-out development seeds and record quota cost.",
+      "verification": "scenario and capability; RL only for a measured role",
+      "ticket": "12",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "B0",
+      "question": "Which measured learner and settings give a reproducible common control?",
+      "parent_binding": "Select a measured learner and name its run when materializing B0.",
+      "kind": "TRAIN_SUPPORT",
+      "aliases": [
+        "B₀",
+        "G0/O0/L0"
+      ],
+      "parents": [],
+      "controls": [
+        "selected learner with unchanged reward and sampler"
+      ],
+      "change_and_gate": "Pin a verified learner, its reward and base opponent at G0/O0/L0. Record the anchor decision and run ID before any comparison.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "13",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "B0+F1",
+      "question": "Can local features help on the same learner without changing behavior policy?",
+      "components": [
+        "F1"
+      ],
+      "kind": "TRAIN_SUPPORT",
+      "aliases": [],
+      "parents": [
+        "B0"
+      ],
+      "controls": [
+        "B0"
+      ],
+      "change_and_gate": "Add local F1 to the F0 anchor with unchanged TD and sampler. Test exported batch independence.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "13",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "B0+O",
+      "question": "Does a heuristic opponent improve held-out generalization?",
+      "kind": "TRAIN_SUPPORT",
+      "aliases": [],
+      "parents": [
+        "B0"
+      ],
+      "controls": [
+        "B0"
+      ],
+      "change_and_gate": "Add the selected bot on the opponent side only. Log realized opponent frequencies and held-out performance.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "14",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "V3",
+      "question": "Does a tactical action prior during exploration improve learning at matched epsilon?",
+      "kind": "TRAIN_SUPPORT",
+      "aliases": [
+        "B0+G-agent",
+        "B0+G"
+      ],
+      "parents": [
+        "B0"
+      ],
+      "controls": [
+        "B0"
+      ],
+      "change_and_gate": "On a live exploration draw, sample from uniform exploration blended with the adviser's soft action scores. Check that a lower-ranked action can be sampled, zero strength recovers the control, and greedy Q is unchanged. Store the executed action. Compare with B0 at matched epsilon.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "14",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "B0+G+O",
+      "question": "Do tactical advice and opponent diversity interact on the same learner?",
+      "kind": "TRAIN_SUPPORT",
+      "aliases": [],
+      "parents": [
+        "V3",
+        "B0+O"
+      ],
+      "controls": [
+        "V3",
+        "B0+O"
+      ],
+      "change_and_gate": "Use the same bot ID, weights and SHA as both single-effect runs. Compare all four cells including B0 to estimate interaction.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "14",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "B0+G-episode",
+      "question": "Does episode-level advice availability help at matched exploratory exposure?",
+      "kind": "TRAIN_SUPPORT",
+      "aliases": [],
+      "parents": [
+        "V3"
+      ],
+      "controls": [
+        "V3"
+      ],
+      "change_and_gate": "Share an advice-availability gate across an episode. Each live exploring agent still samples its own action. Match measured advice exposure and strength against per-agent gating.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "15",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "V3-G4",
+      "question": "Does scheduling the strength or exposure of tactical advice improve coverage and learning?",
+      "kind": "TRAIN_SUPPORT",
+      "aliases": [],
+      "parents": [
+        "V3"
+      ],
+      "controls": [
+        "V3"
+      ],
+      "change_and_gate": "Schedule advice exposure or strength. Verify the uniform probability floor per available action and record actual exposure, agreement, disagreement and coverage.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "15",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "H10",
+      "question": "Which adviser helps the learner at acceptable coverage and latency?",
+      "components": [
+        "V3",
+        "B0+O"
+      ],
+      "kind": "SELECTION",
+      "aliases": [],
+      "parents": [],
+      "controls": [
+        "B0 with guidance off",
+        "same learner with each candidate at matched exposure"
+      ],
+      "change_and_gate": "Pin the scorer ID, weights and SHA. Compare learning AUC, held-out score, coverage and cost against unguided exploration. Log advice exposure and agreement separately. Evaluate opponent utility separately when used for O.",
+      "verification": "Select only after matched RL trials using actual candidate IDs. Record the chosen scorer, weights and SHA.",
+      "ticket": "16",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "B0+L",
+      "question": "Does snapshot diversity help without a heuristic?",
+      "kind": "TRAIN_SUPPORT",
+      "aliases": [],
+      "parents": [
+        "B0"
+      ],
+      "controls": [
+        "B0"
+      ],
+      "change_and_gate": "Add frozen snapshots per setting, fixed for each episode. Log IDs and check empty-pool fallback.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "17",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "B0+O+L",
+      "question": "Does a snapshot add value after introducing a bot opponent?",
+      "kind": "TRAIN_SUPPORT",
+      "aliases": [],
+      "parents": [
+        "B0+O"
+      ],
+      "controls": [
+        "B0+O"
+      ],
+      "change_and_gate": "Hold the opponent bot fixed and add snapshots. Compare against the identical bot-only pool.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "17",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "B0+G+L",
+      "question": "Do snapshots help a guided learner at fixed guidance?",
+      "kind": "TRAIN_SUPPORT",
+      "aliases": [],
+      "parents": [
+        "V3"
+      ],
+      "controls": [
+        "V3"
+      ],
+      "change_and_gate": "Add snapshots with tactical advice held fixed. Log offered advice and the sampled action independently of opponent source.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "17",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "V4",
+      "question": "Does a snapshot pool help after both guidance and bot opponents?",
+      "kind": "TRAIN_SUPPORT",
+      "aliases": [
+        "B0+G+O+L"
+      ],
+      "parents": [
+        "B0+G+O"
+      ],
+      "controls": [
+        "B0+G+O"
+      ],
+      "change_and_gate": "Add frozen snapshots to the combined run. Archive the per-setting pool for V5a. Log exposure, held-out cross-play and H8 agreement with teacher weight zero.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "17",
+      "design_status": "SPEC_READY",
+      "evidence_status": "SMOKE_PASS",
+      "run_ids": [
+        "20261201-v4-v8",
+        "20261201-v4-v9"
+      ],
+      "blocker": null,
+      "decision": null,
+      "source": "source/V4",
+      "executed_source": "source/V4-Kaggle-v8-v9"
+    },
+    {
+      "id": "V4-L4",
+      "question": "Does opponent difficulty weighting improve held-out cross-play?",
+      "kind": "TRAIN_SUPPORT",
+      "aliases": [],
+      "parents": [
+        "V4"
+      ],
+      "controls": [
+        "V4"
+      ],
+      "change_and_gate": "Compare difficulty-based and uniform sampling with floors and caps using identical pool membership.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "17",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "A1",
+      "question": "Does an aggressive profile expose a learner weakness?",
+      "kind": "OPPONENT_PROFILE",
+      "aliases": [],
+      "parents": [],
+      "controls": [
+        "A4 on same held-out suite"
+      ],
+      "change_and_gate": "Increase engagement priority. Measure generalization to held-out active opponents.",
+      "verification": "scenario and capability; RL only for a measured role",
+      "ticket": "18",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "A2",
+      "question": "Does a recovery profile expose draws or failure to finish?",
+      "kind": "OPPONENT_PROFILE",
+      "aliases": [],
+      "parents": [],
+      "controls": [
+        "A4 on same held-out suite"
+      ],
+      "change_and_gate": "Increase defensive recovery. Monitor draws, survival and finishing.",
+      "verification": "scenario and capability; RL only for a measured role",
+      "ticket": "18",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "A3",
+      "question": "Does a dispersed opponent expose a different weakness?",
+      "kind": "OPPONENT_PROFILE",
+      "aliases": [],
+      "parents": [],
+      "controls": [
+        "A4 on same held-out suite"
+      ],
+      "change_and_gate": "Increase crowd penalty. Test learner response to dispersed opponents.",
+      "verification": "scenario and capability; RL only for a measured role",
+      "ticket": "18",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "A4",
+      "question": "What does a balanced opponent reveal at fixed sampling frequency?",
+      "kind": "OPPONENT_PROFILE",
+      "aliases": [],
+      "parents": [],
+      "controls": [
+        "declared base opponent"
+      ],
+      "change_and_gate": "Pin a balanced H8 or selected H10 profile. Use it as the common control for opponent frequency experiments.",
+      "verification": "scenario and capability; RL only for a measured role",
+      "ticket": "18",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "V5a",
+      "question": "Does a demonstration margin add value beyond behavior guidance?",
+      "kind": "TRAIN_SUPPORT",
+      "aliases": [
+        "B0+G+O+L+D"
+      ],
+      "parents": [
+        "V4"
+      ],
+      "controls": [
+        "V4"
+      ],
+      "change_and_gate": "Add a persistent masked H8 margin to V4 TD on learner-visited observations. Match V4 snapshot identities and schedules. Accept teacher ties, skip uninformative labels and export local Q alone. Measure held-out action agreement, multi-direction attacks and match outcomes against V4 and standalone H8.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "19",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNIT_PASS",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null,
+      "source": "source/V5a"
+    },
+    {
+      "id": "V5b",
+      "question": "Does residual inference assistance earn its execution cost?",
+      "kind": "EXECUTION_ASSISTED",
+      "aliases": [
+        "B0+G+O+L+R"
+      ],
+      "parents": [
+        "V4"
+      ],
+      "controls": [
+        "V4",
+        "standalone pinned H"
+      ],
+      "change_and_gate": "Include normalized H in effective Q during behavior, backup and export. Test eager/reload argmax and latency against V4 and the standalone bot.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "19",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "R0",
+      "question": "Which events and shaping does the starter reward actually encode?",
+      "kind": "REWARD",
+      "aliases": [],
+      "parents": [],
+      "controls": [],
+      "change_and_gate": "Recover the starter event and team rewards on a recorded transition.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "20",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "R1",
+      "question": "Does the undiscounted sum recover the proposed survivor objective?",
+      "kind": "REWARD",
+      "aliases": [],
+      "parents": [
+        "R0"
+      ],
+      "controls": [
+        "R0"
+      ],
+      "change_and_gate": "Add survivor-difference increments and terminal sign. Sum by hand on win, draw and loss trajectories.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "20",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "R★",
+      "question": "Does the shaping term telescope under the actual terminal convention?",
+      "kind": "REWARD",
+      "aliases": [],
+      "parents": [
+        "R1"
+      ],
+      "controls": [
+        "R1"
+      ],
+      "change_and_gate": "Use discounted potential differences with terminal potential zero. Check the discounted telescoping identity.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "20",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "R-exact",
+      "question": "Does the finite-horizon return match the chosen scaled terminal score?",
+      "kind": "REWARD",
+      "aliases": [],
+      "parents": [
+        "R★"
+      ],
+      "controls": [
+        "R★"
+      ],
+      "change_and_gate": "Set team discount to one. Check scaled final score on early termination and timeout with the chosen initial potential.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "20",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "R-disc",
+      "question": "Does discounting prefer an earlier outcome at equal final score?",
+      "kind": "REWARD",
+      "aliases": [],
+      "parents": [
+        "R★"
+      ],
+      "controls": [
+        "R-exact"
+      ],
+      "change_and_gate": "Use a discount below one. Compare to R-exact on equal outcomes reached at different times.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "20",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "R★+HP",
+      "question": "Can HP shaping preserve the objective through recovery and timeout?",
+      "kind": "REWARD",
+      "aliases": [],
+      "parents": [
+        "R★"
+      ],
+      "controls": [
+        "R★"
+      ],
+      "change_and_gate": "Include HP only through the potential. Test recovery, timeout and prolonged play.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "20",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "R_I-kit",
+      "question": "Is the personal reward attributed to the correct live slot?",
+      "kind": "REWARD",
+      "aliases": [],
+      "parents": [],
+      "controls": [],
+      "change_and_gate": "Recover the kit reward for the acting, dead and padded slots separately.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "21",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "Balanced death",
+      "question": "Does balancing death improve supervision without overwhelming team TD?",
+      "kind": "REWARD",
+      "aliases": [],
+      "parents": [
+        "R_I-kit"
+      ],
+      "controls": [
+        "R_I-kit"
+      ],
+      "change_and_gate": "Normalize personal death penalties while holding team reward fixed. Record auxiliary gradient scale.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "21",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "1-step Double TD",
+      "question": "When should each head bootstrap on the next observation?",
+      "kind": "TD_TARGET",
+      "aliases": [],
+      "parents": [
+        "DD"
+      ],
+      "controls": [
+        "DD"
+      ],
+      "change_and_gate": "Check which head bootstraps at a personal death and at the actual episode boundary.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "22",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "3-step TD",
+      "question": "Do longer returns help despite off-policy intermediate actions?",
+      "kind": "TD_TARGET",
+      "aliases": [],
+      "parents": [
+        "1-step Double TD"
+      ],
+      "controls": [
+        "1-step Double TD"
+      ],
+      "change_and_gate": "Use the real endpoint within worker, episode and side. Test short returns and analyze off-policy intermediate actions sampled during advised exploration.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "22",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "TD-3mix",
+      "question": "Can a one-step anchor stabilize longer-horizon updates?",
+      "kind": "TD_TARGET",
+      "aliases": [],
+      "parents": [
+        "1-step Double TD",
+        "3-step TD"
+      ],
+      "controls": [
+        "1-step Double TD",
+        "3-step TD"
+      ],
+      "change_and_gate": "Combine one- and three-step losses. Zero the latter weight to recover the single-step update.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "22",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "Hard sync",
+      "question": "Does the target stay fixed between exact copies?",
+      "kind": "TD_TARGET",
+      "aliases": [],
+      "parents": [],
+      "controls": [],
+      "change_and_gate": "Check exact equality after copy and unchanged target weights until the next scheduled optimizer update.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "22",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "Polyak",
+      "question": "Does soft updating improve stability at matched update counts?",
+      "kind": "TD_TARGET",
+      "aliases": [],
+      "parents": [
+        "Hard sync"
+      ],
+      "controls": [
+        "Hard sync"
+      ],
+      "change_and_gate": "Blend all target parameters including mixer and bias. Check against a hand-computed update.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "22",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "Plain CNN",
+      "question": "What capacity and latency does the local reference encoder provide?",
+      "kind": "ARCH",
+      "aliases": [],
+      "parents": [],
+      "controls": [],
+      "change_and_gate": "Measure starter parameter count, latency and per-row exported actions.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "23",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "F0",
+      "question": "What is the performance of the same encoder on the original channels?",
+      "kind": "ARCH",
+      "aliases": [],
+      "parents": [
+        "Plain CNN"
+      ],
+      "controls": [
+        "Plain CNN"
+      ],
+      "change_and_gate": "Use the original seven local channels as the matched input control.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "23",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "F1",
+      "question": "Do law-derived local features help without cross-agent leakage?",
+      "kind": "ARCH",
+      "aliases": [],
+      "parents": [
+        "F0"
+      ],
+      "controls": [
+        "F0"
+      ],
+      "change_and_gate": "Derive local features inside the actor. Test zero inputs, independent rows and eager/reload agreement.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "23",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "Dueling",
+      "question": "Does separating value and advantage improve the local action ranking?",
+      "kind": "ARCH",
+      "aliases": [],
+      "parents": [
+        "Plain CNN"
+      ],
+      "controls": [
+        "Plain CNN"
+      ],
+      "change_and_gate": "Separate value and mean-centered advantages. Check centering and finite masked outputs.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "23",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "Spatial Action-Aligned CNN",
+      "question": "Does aligning spatial features to actions improve decisions near boundaries?",
+      "kind": "ARCH",
+      "aliases": [],
+      "parents": [
+        "Plain CNN"
+      ],
+      "controls": [
+        "Plain CNN"
+      ],
+      "change_and_gate": "Map each action to its offset and type. Test boundary orientation and move versus attack at the same offset.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "23",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "CoordConv",
+      "question": "Do relative coordinates help without dependence on global location?",
+      "kind": "ARCH",
+      "aliases": [],
+      "parents": [
+        "Spatial Action-Aligned CNN"
+      ],
+      "controls": [
+        "Spatial Action-Aligned CNN"
+      ],
+      "change_and_gate": "Add relative crop coordinates. Identical local crops must yield identical output at different global positions.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "23",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "SA-F4",
+      "question": "Can action type distinguish move and attack at the same offset?",
+      "kind": "ARCH",
+      "aliases": [],
+      "parents": [
+        "Spatial Action-Aligned CNN"
+      ],
+      "controls": [
+        "Spatial Action-Aligned CNN"
+      ],
+      "change_and_gate": "Score action type and target-cell features. Exercise all 21 offsets, stay and a dead row.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "23",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "Auxiliary survival",
+      "question": "Does survival supervision help the team head after export?",
+      "kind": "ARCH",
+      "aliases": [],
+      "parents": [
+        "V7"
+      ],
+      "controls": [
+        "V7"
+      ],
+      "change_and_gate": "Mask the survival classification target and measure interference with team gradients. Export the team head.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "24",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "Auxiliary HP change",
+      "question": "Does predicting HP change help more than survival classification?",
+      "kind": "ARCH",
+      "aliases": [],
+      "parents": [
+        "V7"
+      ],
+      "controls": [
+        "V7"
+      ],
+      "change_and_gate": "Predict one-step HP change for valid slots and compare against V7 and the survival head.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "24",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "Local replay",
+      "question": "Can the buffer preserve agent identity through personal death?",
+      "kind": "REPLAY",
+      "aliases": [],
+      "parents": [
+        "IQL-0"
+      ],
+      "controls": [
+        "IQL-0"
+      ],
+      "change_and_gate": "Preserve personal identity, reward and final observation across death.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "25",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "Joint replay",
+      "question": "Does each joint item keep masks, state and rewards time-aligned?",
+      "kind": "REPLAY",
+      "aliases": [],
+      "parents": [
+        "Local replay"
+      ],
+      "controls": [
+        "Local replay"
+      ],
+      "change_and_gate": "Synchronize 81 slots, masks and team state per step while separating personal and team terminals.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "25",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "REPLAY-4 A",
+      "question": "Can explicit storage exactly reproduce the collected transition?",
+      "kind": "REPLAY",
+      "aliases": [],
+      "parents": [
+        "Joint replay"
+      ],
+      "controls": [
+        "Joint replay"
+      ],
+      "change_and_gate": "Store current and next observations explicitly. Compare a sample to the original transition.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "25",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "REPLAY-4 B",
+      "question": "How much memory can be saved without changing decisions at thresholds?",
+      "kind": "REPLAY",
+      "aliases": [],
+      "parents": [
+        "REPLAY-4 A"
+      ],
+      "controls": [
+        "REPLAY-4 A"
+      ],
+      "change_and_gate": "Quantize eligible channels. Compare decisions at HP thresholds and record memory and sampling throughput.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "25",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "REPLAY-4 C",
+      "question": "Can state crops reproduce true observations in either perspective?",
+      "kind": "REPLAY",
+      "aliases": [],
+      "parents": [
+        "REPLAY-4 A"
+      ],
+      "controls": [
+        "REPLAY-4 A"
+      ],
+      "change_and_gate": "Reconstruct crops and compare every channel on both sides, boundaries, deaths and resets. Use B as an additional compression control when available.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "25",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "Ring link",
+      "question": "Can linked frames save space without bootstrapping after overwrite?",
+      "kind": "REPLAY",
+      "aliases": [],
+      "parents": [
+        "REPLAY-4 A"
+      ],
+      "controls": [
+        "REPLAY-4 A"
+      ],
+      "change_and_gate": "Detect overwritten next frames using worker, episode, side, step and generation. Exercise wraparound.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "26",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "Dual perspective",
+      "question": "Does adding blue transitions help once perspective is verified?",
+      "kind": "REPLAY",
+      "aliases": [],
+      "parents": [
+        "Joint replay"
+      ],
+      "controls": [
+        "Joint replay"
+      ],
+      "change_and_gate": "Add blue transitions with consistent rewards and exactly one perspective transform.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "26",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "Y-flip",
+      "question": "Does the symmetry preserve action semantics and improve sample use?",
+      "kind": "REPLAY",
+      "aliases": [],
+      "parents": [
+        "Joint replay"
+      ],
+      "controls": [
+        "Joint replay"
+      ],
+      "change_and_gate": "Flip observations, state, action and labels jointly. Apply twice to recover every input field.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "26",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "Uniform ε",
+      "question": "How much exploration actually occurs on live agents?",
+      "kind": "EXPLORATION",
+      "aliases": [],
+      "parents": [],
+      "controls": [],
+      "change_and_gate": "Measure realized exploration across live agents as the baseline.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "27",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "Heterogeneous ε",
+      "question": "Does between-agent variation help when mean exploration is matched?",
+      "kind": "EXPLORATION",
+      "aliases": [],
+      "parents": [
+        "Uniform ε"
+      ],
+      "controls": [
+        "Uniform ε"
+      ],
+      "change_and_gate": "Vary rates across agents at matched mean and permute assignments between episodes.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "27",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "Greedy export",
+      "question": "Does reload preserve the near-greedy behavior used by the evaluator?",
+      "kind": "EXPLORATION",
+      "aliases": [],
+      "parents": [],
+      "controls": [],
+      "change_and_gate": "Check greedy action and finite logits before and after reload for batch sizes 1, 17 and 81.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "27",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "Adaptive temperature",
+      "question": "Can local temperature improve outcomes at fixed learned weights?",
+      "kind": "EXPLORATION",
+      "aliases": [],
+      "parents": [
+        "Greedy export"
+      ],
+      "controls": [
+        "Greedy export"
+      ],
+      "change_and_gate": "Vary temperature using local inputs at fixed network weights and evaluate the changed action distribution.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "27",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "Một worker",
+      "question": "Where is time spent in the single-worker reference?",
+      "kind": "EFFICIENCY",
+      "aliases": [
+        "Single worker"
+      ],
+      "parents": [],
+      "controls": [],
+      "change_and_gate": "Time rollout and optimization separately on a single worker.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "28",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "Parallel env",
+      "question": "Does batched collection improve score within the same time budget?",
+      "kind": "EFFICIENCY",
+      "aliases": [],
+      "parents": [
+        "Một worker"
+      ],
+      "controls": [
+        "Một worker"
+      ],
+      "change_and_gate": "Batch multiple environments and verify worker-specific seeds and episode boundaries.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "28",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "FP32",
+      "question": "What numerical and throughput reference does FP32 establish?",
+      "kind": "EFFICIENCY",
+      "aliases": [],
+      "parents": [],
+      "controls": [],
+      "change_and_gate": "Establish a numerical reference with replay storage dtype held fixed.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "28",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "AMP",
+      "question": "Does mixed precision gain throughput without destabilizing TD?",
+      "kind": "EFFICIENCY",
+      "aliases": [],
+      "parents": [
+        "FP32"
+      ],
+      "controls": [
+        "FP32"
+      ],
+      "change_and_gate": "Use mixed precision on eligible layers while computing sensitive targets, TD and mixer in FP32. Compare finite gradients and VRAM.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "28",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "UTD cố định",
+      "question": "What is the realized optimizer-to-joint-transition ratio?",
+      "kind": "EFFICIENCY",
+      "aliases": [
+        "Fixed UTD"
+      ],
+      "parents": [],
+      "controls": [],
+      "change_and_gate": "Count optimizer updates per new joint transition after warm-up. Record counting conventions for sides and workers.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "28",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "UTD tuning",
+      "question": "Which ratio balances data reuse against wall-clock cost?",
+      "kind": "EFFICIENCY",
+      "aliases": [],
+      "parents": [
+        "UTD cố định"
+      ],
+      "controls": [
+        "UTD cố định"
+      ],
+      "change_and_gate": "Change only the update-to-data ratio. Compare score per transition and per minute.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "28",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "PER",
+      "question": "How should a replay priority combine team and personal errors?",
+      "kind": "OPEN_RESEARCH",
+      "aliases": [],
+      "parents": [],
+      "controls": [
+        "uniform replay with the same UTD"
+      ],
+      "change_and_gate": "Define team versus personal priority and importance correction at fixed buffer and UTD.",
+      "verification": "spec first",
+      "ticket": "29",
+      "design_status": "UNSPECIFIED",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "Munchausen DQN",
+      "question": "How should soft backup and log-policy shaping work with this learner?",
+      "kind": "OPEN_RESEARCH",
+      "aliases": [],
+      "parents": [
+        "IQL-0"
+      ],
+      "controls": [
+        "IQL-0"
+      ],
+      "change_and_gate": "Specify the scaled log-policy term and soft backup before adapting the mixer.",
+      "verification": "spec first",
+      "ticket": "29",
+      "design_status": "UNSPECIFIED",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "QR-DQN",
+      "question": "Which statistic of the learned return distribution selects an action?",
+      "kind": "OPEN_RESEARCH",
+      "aliases": [],
+      "parents": [
+        "IQL-0"
+      ],
+      "controls": [
+        "scalar IQL-0"
+      ],
+      "change_and_gate": "Specify quantiles, loss and the scalar used for action selection before mixing.",
+      "verification": "spec first",
+      "ticket": "29",
+      "design_status": "UNSPECIFIED",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "Weighted QMIX",
+      "question": "Which weighting variant should be compared with standard QMIX?",
+      "kind": "OPEN_RESEARCH",
+      "aliases": [],
+      "parents": [
+        "V2"
+      ],
+      "controls": [
+        "V2"
+      ],
+      "change_and_gate": "Choose CW or OW weighting and a matched scalar-Q control.",
+      "verification": "spec first",
+      "ticket": "30",
+      "design_status": "UNSPECIFIED",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "QPLEX",
+      "question": "Does the additional IGM expressivity justify its cost at 81 slots?",
+      "kind": "OPEN_RESEARCH",
+      "aliases": [],
+      "parents": [
+        "V2"
+      ],
+      "controls": [
+        "V2"
+      ],
+      "change_and_gate": "Specify the advantage decomposition, IGM test and expected cost for 81 slots.",
+      "verification": "spec first",
+      "ticket": "30",
+      "design_status": "UNSPECIFIED",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "PSRO",
+      "question": "What population and response budget permits a fair league comparison?",
+      "kind": "OPEN_RESEARCH",
+      "aliases": [],
+      "parents": [
+        "V4"
+      ],
+      "controls": [
+        "V4"
+      ],
+      "change_and_gate": "Specify population, payoffs, meta-strategy and response budget before scheduling a run.",
+      "verification": "spec first",
+      "ticket": "30",
+      "design_status": "UNSPECIFIED",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "V1-S-O",
+      "question": "Does a bot opponent help VDN-S at unchanged exploration?",
+      "components": [
+        "B0+O",
+        "H10"
+      ],
+      "kind": "ASSEMBLY",
+      "aliases": [],
+      "parents": [
+        "V1-S"
+      ],
+      "controls": [
+        "V1-S"
+      ],
+      "change_and_gate": "Use a pinned heuristic opponent with the original exploration and reward.",
+      "verification": "conditional on measured components",
+      "ticket": "31",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "V1-S-G-agent",
+      "question": "Does a pinned tactical adviser help VDN-S with the base opponent?",
+      "components": [
+        "V3",
+        "H10"
+      ],
+      "kind": "ASSEMBLY",
+      "aliases": [],
+      "parents": [
+        "V1-S"
+      ],
+      "controls": [
+        "V1-S"
+      ],
+      "change_and_gate": "Bias exploratory action sampling using the pinned adviser. Match the base opponent and epsilon against V1-S, and check the local Q export.",
+      "verification": "conditional on measured components",
+      "ticket": "31",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "V1-S-G-L",
+      "question": "Can guided VDN-S benefit from snapshots without the auxiliary head?",
+      "components": [
+        "B0+G+L"
+      ],
+      "kind": "ASSEMBLY",
+      "aliases": [],
+      "parents": [
+        "V1-S-G-agent"
+      ],
+      "controls": [
+        "V1-S-G-agent"
+      ],
+      "change_and_gate": "Add same-run snapshots at fixed guidance. Retain this route if personal auxiliary TD is unhelpful.",
+      "verification": "conditional on measured components",
+      "ticket": "31",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "V7-F1",
+      "question": "Do local features help a twin-head learner?",
+      "components": [
+        "F1"
+      ],
+      "kind": "ASSEMBLY",
+      "aliases": [],
+      "parents": [
+        "V7"
+      ],
+      "controls": [
+        "V7 with F0"
+      ],
+      "change_and_gate": "Compare local features against V7 with F0 at fixed losses and data.",
+      "verification": "conditional on measured components",
+      "ticket": "32",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "V7-G",
+      "question": "Does behavior guidance help at unchanged twin-head targets?",
+      "components": [
+        "V3"
+      ],
+      "kind": "ASSEMBLY",
+      "aliases": [],
+      "parents": [
+        "V7"
+      ],
+      "controls": [
+        "V7"
+      ],
+      "change_and_gate": "Use tactical advice only in V7's exploratory action distribution. Hold both TD heads and the opponent pool fixed.",
+      "verification": "conditional on measured components",
+      "ticket": "32",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "V7-O-L",
+      "question": "Do snapshots improve V7 beyond the bot opponent alone?",
+      "components": [
+        "B0+O+L"
+      ],
+      "kind": "ASSEMBLY",
+      "aliases": [],
+      "parents": [
+        "V7"
+      ],
+      "controls": [
+        "V7 with O"
+      ],
+      "change_and_gate": "Add snapshots to the pinned V7 plus opponent control. Use the measured V7-O configuration as the direct comparator.",
+      "verification": "conditional on measured components",
+      "ticket": "32",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "V7-G-O-L",
+      "question": "What do snapshots add once V7 uses both guidance and opponents?",
+      "components": [
+        "V4"
+      ],
+      "kind": "ASSEMBLY",
+      "aliases": [],
+      "parents": [
+        "V7"
+      ],
+      "controls": [
+        "V7 with G+O"
+      ],
+      "change_and_gate": "Pin V7 as the V4 learner and compare to V7 with G+O before adding snapshots.",
+      "verification": "conditional on measured components",
+      "ticket": "32",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "V7-G-O-L-D",
+      "question": "Does the teacher margin improve an already guided V7 league?",
+      "components": [
+        "V5a"
+      ],
+      "kind": "ASSEMBLY",
+      "aliases": [],
+      "parents": [
+        "V7-G-O-L"
+      ],
+      "controls": [
+        "V7-G-O-L"
+      ],
+      "change_and_gate": "Add the V5a margin only. Hold pool and data distribution fixed.",
+      "verification": "conditional on measured components",
+      "ticket": "33",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "V7-G-O-L-R",
+      "question": "Does exported residual assistance improve the guided V7 league?",
+      "components": [
+        "V5b"
+      ],
+      "kind": "ASSEMBLY",
+      "aliases": [],
+      "parents": [
+        "V7-G-O-L"
+      ],
+      "controls": [
+        "V7-G-O-L",
+        "standalone H10"
+      ],
+      "change_and_gate": "Use the V5b residual in the exported actor. Compare to the parent and standalone H10.",
+      "verification": "conditional on measured components",
+      "ticket": "33",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "V7-VDNS-Rexact-G-O-L",
+      "question": "Does exact reward improve the same VDN-S assembly?",
+      "components": [
+        "V4"
+      ],
+      "kind": "ASSEMBLY",
+      "aliases": [],
+      "parents": [
+        "V7-G-O-L",
+        "R-exact"
+      ],
+      "controls": [
+        "V7-G-O-L with parent reward"
+      ],
+      "change_and_gate": "Change only the team reward on the pinned VDN-S league configuration.",
+      "verification": "conditional on measured components",
+      "ticket": "34",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "V7-PE-Rexact-G-O-L",
+      "question": "Does PE improve the same exact-reward twin-head assembly?",
+      "components": [
+        "R-exact",
+        "V4"
+      ],
+      "kind": "ASSEMBLY",
+      "aliases": [],
+      "parents": [
+        "V7-VDNS-Rexact-G-O-L",
+        "V7-PE"
+      ],
+      "controls": [
+        "V7-VDNS-Rexact-G-O-L"
+      ],
+      "change_and_gate": "Substitute the PE mixer at fixed exact reward and pool. Record the direct comparison when both controls are available.",
+      "verification": "conditional on measured components",
+      "ticket": "34",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "IQL-0-F-G",
+      "question": "Offer H8 guidance in IQL exploration. Inspect action exposure and the matched course rows.",
+      "kind": "TRAIN_SUPPORT",
+      "aliases": [],
+      "parents": [
+        "IQL-0-F"
+      ],
+      "controls": [
+        "IQL-0-F"
+      ],
+      "change_and_gate": "Offer H8 guidance in IQL exploration. Inspect action exposure and the matched course rows.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "14",
+      "design_status": "SPEC_READY",
+      "evidence_status": "SMOKE_PASS",
+      "run_ids": [
+        "20261201-iql0fg-v3"
+      ],
+      "blocker": null,
+      "decision": null,
+      "source": "source/IQL-0-F-G"
+    },
+    {
+      "id": "IQL-0-F-GOR",
+      "question": "Change guidance temperature and schedule, add H8 opponents and mixed reward. Evaluate the whole package.",
+      "kind": "ASSEMBLY",
+      "aliases": [],
+      "parents": [
+        "IQL-0-F-G"
+      ],
+      "controls": [
+        "IQL-0-F-G"
+      ],
+      "change_and_gate": "Change guidance temperature and schedule, add H8 opponents and mixed reward. Evaluate the whole package.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "14",
+      "design_status": "SPEC_READY",
+      "evidence_status": "SMOKE_PASS",
+      "run_ids": [
+        "20261201-iql0fgor-v4"
+      ],
+      "blocker": null,
+      "decision": null,
+      "source": "source/IQL-0-F-GOR"
+    },
+    {
+      "id": "VDN-H8",
+      "question": "Use team-step replay and live-agent additive Double VDN. Pin a common snapshot pool for the direct control.",
+      "kind": "LEARNER",
+      "aliases": [],
+      "parents": [
+        "V5a"
+      ],
+      "controls": [
+        "V5a with a fixed opponent pool"
+      ],
+      "change_and_gate": "Use team-step replay and live-agent additive Double VDN. Pin a common snapshot pool for the direct control.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "32",
+      "design_status": "SPEC_READY",
+      "evidence_status": "SMOKE_PASS",
+      "run_ids": [
+        "20261201-vdn-h8-v11"
+      ],
+      "blocker": null,
+      "decision": null,
+      "source": "../A_value_based.ipynb"
+    },
+    {
+      "id": "VDN-H8-Survival",
+      "question": "Warm-start from v11. Mask attacks in a local disadvantage against multiple foes and fine-tune. Compare with VDN-H8 and a guard-only copy against H8.",
+      "kind": "ASSEMBLY",
+      "aliases": [],
+      "parents": [
+        "VDN-H8"
+      ],
+      "controls": [
+        "VDN-H8 plus the guard-only arm"
+      ],
+      "change_and_gate": "Warm-start from v11. Mask attacks in a local disadvantage against multiple foes and fine-tune. Compare with VDN-H8 and a guard-only copy against H8.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "32",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNIT_PASS",
+      "run_ids": [
+        "20261201-vdn-h8-survival-v1"
+      ],
+      "blocker": "Kaggle GPU scheduling",
+      "decision": null,
+      "source": "source/VDN-H8-Survival"
+    }
+  ]
+}
