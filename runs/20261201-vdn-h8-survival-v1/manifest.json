@@ -1,0 +1,34 @@
+{
+  "run_id": "20261201-vdn-h8-survival-v1",
+  "family": "value-based",
+  "algorithm_version": "VDN-H8-Survival",
+  "version_id": "VDN-H8-Survival",
+  "edge_id": "VDN-H8-Survival-20261201",
+  "parent_run_id": "20261201-vdn-h8-v11",
+  "control_run_id": "20261201-vdn-h8-v11",
+  "next_edge": null,
+  "status": "queued",
+  "kaggle_version": 1,
+  "source_commit": null,
+  "completed_kaggle_version_url": null,
+  "kaggle_url": "https://www.kaggle.com/code/lo2dcoder/vdn-h8-survival",
+  "source_notebook": {
+    "reproduction_commit": "f96bab89ef3372a80424559ae05ef74628ecbb05",
+    "code_path": "notebooks/submission/versions/source/VDN-H8-Survival",
+    "sha256": "87415a38874c10532a783ca14379770f0e40da14c9cd4e3ed6ff771e5c3068dc"
+  },
+  "hardware": {
+    "requested": "NvidiaTeslaT4"
+  },
+  "training": {
+    "warm_start": "20261201-vdn-h8-v11",
+    "budget_seconds": 3600,
+    "configured_minutes": {
+      "easy": 25,
+      "hard": 30
+    }
+  },
+  "evaluation": [],
+  "expected_output": "vdn_h8_survival_vs_h8.json",
+  "blocker": "Kaggle GPU scheduling"
+}

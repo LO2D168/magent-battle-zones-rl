@@ -26,6 +26,8 @@ Each member owns their branch, daily notebook and schedule. Each algorithm owner
 
 ## Daily development on Kaggle
 
+For value-track design, edge selection, implementation, comparison and interpretation, use the [version workflow](VERSION_WORKFLOW.md). It governs the research steps within the family owner's Kaggle and handoff process below.
+
 1. **Start a scoped branch.** Use `value/<change>`, `policy/<change>` or `report/<change>` from current `main`. State the change and the check you intend to run. Keep personal plans in `local/`. Use separate checkouts when working concurrently on the same machine.
 2. **Establish a baseline on Kaggle.** Each algorithm owner uses their own private copy of the matching instructor starter, enables GPU and attaches the authorized inputs. Smoke-test and reload the Easy and Hard actors. Record the baseline Git commit and Kaggle version for comparisons. When testing one change, hold seeds, map set, opponents and budget fixed. Follow the [cell policy](../notebooks/submission/README.md).
 3. **Version the source.** Sync your changed Kaggle cells into your Git template, run the protected-cell check and commit the selected configuration. Keep the source commit reachable in the team repo. Open a scoped PR when ready to integrate, with the change, commit and actual verification. You can run your own commit before merge. Inspect the diff and PR text for private material. Apply the [publication rule](../AGENTS.md) before an AI includes any report.

@@ -2,6 +2,8 @@
 
 Use English for tracked work and Vietnamese with the team lead. Read the [team workflow](docs/ARCHITECTURE.md) for role boundaries and the [submission checklist](docs/SUBMISSION_CHECKLIST.md) before packaging or freezing.
 
+For a value version, comparison, issue, Kaggle evidence update or decision on the next edge, follow the [version workflow](docs/VERSION_WORKFLOW.md). Keep value research tickets in the ignored local tracker. Ask for the lead's prediction before offering yours, obtain their exact-edge decision before implementation, and let them interpret logs before your critique and viva. Ask the lead to resolve design conflicts. Record new algorithm ideas as designs and link measured claims to actual runs.
+
 ## AI publication rule
 
 1. Personal plans, private handoffs and draft reports stay local. A general request to commit, push or create a PR is insufficient permission to publish a report. Obtain the repository owner's explicit instruction identifying each report and the version or changes to share. This applies to algorithm write-ups, result summaries, the paper and personal reports in any location or format, including notebook outputs, attachments and PR text.
@@ -17,4 +19,6 @@ Before editing, reviewing or running either A notebook, use the [Kaggle section 
 
 Implement learning changes in §§4–6. Preserve the course evaluation and export contracts throughout the notebook, including helpers, callers and any added cells. Keep diagnostics separate from official results. Run `python -m unittest discover -s tests -p test_kaggle_cells.py -v` before packaging. If the instructor updates a starter, compare its published version and document the changed contract before updating the pinned checks. A successful test or build establishes no Kaggle run or score. Record a completed version URL and its outputs before marking training complete.
 
-Preserve environment dynamics, execution-time observations, official evaluation code, metrics and seeds. Formal A uses one 3,600-second training budget across both settings per notebook. Never use the supplied Staff Base (`base_policy_hard.pt`) or any external pretrained weights during training (neither for weight initialization nor as a training opponent); supplied baselines are strictly for evaluation. Disclose sources and AI assistance, and record actual individual contributions. Freeze the submitted versions, exported models and B evaluation code by A close.
+Use all course-provided baselines, including Staff Base, exclusively for evaluation. Exclude them from training, including weight initialization and training opponent pools, per the instructor's clarification.
+
+Preserve environment dynamics, execution-time observations, official evaluation code, metrics and seeds. Formal A uses one 3,600-second training budget across both settings per notebook. Disclose sources and AI assistance, and record actual individual contributions. Freeze the submitted versions, exported models and B evaluation code by A close.

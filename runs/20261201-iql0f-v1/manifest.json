@@ -1,0 +1,19 @@
+{
+  "run_id": "20261201-iql0f-v1",
+  "family": "value-based",
+  "algorithm_version": "IQL-0-F",
+  "version_id": "IQL-0-F",
+  "edge_id": "IQL-0-F-20261201",
+  "parent_run_id": null,
+  "control_run_id": null,
+  "next_edge": "IQL-0-F",
+  "status": "failed",
+  "kaggle_version": 1,
+  "source_commit": null,
+  "failure": "Kaggle setup stopped while installing magent2==0.3.4. The run produced no evaluation.",
+  "source_notebook": {
+    "filename": "value-based-baseline-59ec68.ipynb",
+    "sha256": "c8c16bc8e70118edd30e4a7dc5a992f8c28ed56eecb5b17309a494ee9add2d10"
+  },
+  "evaluation": []
+}
