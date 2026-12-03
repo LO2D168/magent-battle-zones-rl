@@ -49,7 +49,7 @@ def learning_cell(base, historical):
     base = base[:start] + helpers + "\n\n\n" + base[end:]
     for old, new in (
         ("# Section 6 (VDN-H8): Additive Double VDN (sum / 81) + H8 guidance/margin/risk",
-         "# Section 6 (VDN-H8-Survival): warm-start, restricted actions, and death shaping"),
+         "# Section 6 (VDN-H8-Survival): restricted actions and death shaping"),
         ("gamma=0.99, lr=2e-4", "gamma=0.99, lr=1e-4"),
         ("epsilon_end=0.08", "epsilon_start=0.35, epsilon_end=0.08"),
         ("risk_loss_weight=0.2, teacher_weight=0.5, margin=0.2,",
@@ -58,7 +58,7 @@ def learning_cell(base, historical):
         ("def train_one_setting(", (HERE / "survival_helpers.py").read_text(encoding="utf-8").rstrip()
          + "\n\n\ndef train_one_setting("),
         ("    online = AgentQ().to(device=DEVICE, memory_format=torch.channels_last)",
-         "    online = load_parent_model(setting, guarded=True).to(device=DEVICE, memory_format=torch.channels_last)"),
+         "    online = SurvivalAgentQ().to(device=DEVICE, memory_format=torch.channels_last)"),
         ("                 weak=0, escape_available=0, escape_taken=0)",
          "                 weak=0, escape_available=0, escape_taken=0,\n"
          "                 guarded_decisions=0, guarded_attacks=0)"),
@@ -86,21 +86,10 @@ def learning_cell(base, historical):
          '                    loss = td + cfg["risk_loss_weight"] * risk + survival_margin(updates, cfg) * imitation'),
         ("                    episodes.append(dict(env.get_stats(), training_opponent=kind))",
          "                    episodes.append(dict(episode_stats, training_opponent=kind))"),
-        ("                    config=cfg, gpu=torch.cuda.get_device_name(DEVICE),",
-         "                    parent_script_version_id=PARENT_SCRIPT_VERSION_ID,\n"
-         "                    parent_state_sha256=PARENT_STATES[setting][1],\n"
-         "                    config=cfg, gpu=torch.cuda.get_device_name(DEVICE),"),
     ):
         base = replace_once(base, old, new)
 
-    diagnostics = definitions(historical, ("score_h8_pair", "run_h8_matches"))
-    diagnostics = replace_once(diagnostics, "KaggleHeuristicBot(seed=seed + 2)", "heuristic_policy")
-    start = diagnostics.index("    for update in (10000, 20000):")
-    end = diagnostics.index("    rows = []", start)
-    diagnostics = diagnostics[:start] + diagnostics[end:]
-    diagnostics = replace_once(diagnostics, "teacher_sha256=TEACHER_SHA, parent_script_version_id=376688372,",
-                               "teacher_sha256=HEURISTIC_SHA256, parent_script_version_id=PARENT_SCRIPT_VERSION_ID,")
-    return base.rstrip() + "\n\n\n" + diagnostics
+    return base
 
 
 def build(out):
@@ -108,17 +97,17 @@ def build(out):
     source = f"{SUBMISSION}/versions/source"
     parent = f"{source}/VDN-H8"
     old = f"{source}/{VERSION}"
-    config = from_revision(f"{parent}/cell_09_config.py").rstrip() + "\n\n\n"
-    config += (HERE / "parent_config.py").read_text(encoding="utf-8")
+    config = "".join(notebook["cells"][9]["source"])
     network = network_cell(from_revision(f"{parent}/cell_11_network.py"),
                            from_revision(f"{old}/cell_11_network.py"))
     learning = learning_cell(from_revision(f"{parent}/cell_13_learning.py"),
                              from_revision(f"{old}/cell_13_learning.py"))
     out.mkdir(parents=True, exist_ok=True)
     for index, name, contents in ((9, "config", config), (11, "network", network), (13, "learning", learning)):
-        code = contents.rstrip() + "\n"
+        code = contents if index == 9 else contents.rstrip() + "\n"
         compile(code, name, "exec")
-        notebook["cells"][index]["source"] = code.splitlines(keepends=True)
+        if index != 9:
+            notebook["cells"][index]["source"] = code.splitlines(keepends=True)
         (out / f"cell_{index:02d}_{name}.py").write_text(code, encoding="utf-8", newline="\n")
     path = out / f"A_value_based_{VERSION}.ipynb"
     path.write_text(json.dumps(notebook, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
@@ -126,6 +115,6 @@ def build(out):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Build the current three-cell VDN-H8-Survival notebook.")
+    parser = argparse.ArgumentParser(description="Build VDN-H8-Survival with fresh learner initialization.")
     parser.add_argument("--out", type=Path, default=OUTPUT)
     print(build(parser.parse_args().out))

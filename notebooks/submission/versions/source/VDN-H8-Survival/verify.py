@@ -1,4 +1,5 @@
 import argparse
+import ast
 from copy import deepcopy
 import json
 import os
@@ -14,8 +15,8 @@ from torch.nn import functional as F
 from build import OUTPUT, VERSION
 
 
-def load_cells(notebook, parent_dir, heuristic_path):
-    os.environ.update(VDN_V11_DIR=str(parent_dir), HEURISTIC_POLICY_PATH=str(heuristic_path))
+def load_cells(notebook, heuristic_path):
+    os.environ["HEURISTIC_POLICY_PATH"] = str(heuristic_path)
     ns = dict(bz=bz, np=np, torch=torch, nn=nn, F=F, os=os, Path=Path,
               deepcopy=deepcopy, DEVICE=torch.device("cpu"))
     for index in (5, 9, 11, 13):
@@ -102,16 +103,26 @@ def test_replay_and_loss(ns, model, obs):
     assert abs(ns["survival_margin"](20000, cfg) - 0.1) < 1e-9
 
 
-def verify(reference, parent_dir, heuristic_path):
+def verify(reference, heuristic_path):
     notebook = json.loads((OUTPUT / f"A_value_based_{VERSION}.ipynb").read_bytes())
     starter = json.loads(reference.read_bytes())
     assert len(starter["cells"]) == len(notebook["cells"])
-    assert [i for i, (old, new) in enumerate(zip(starter["cells"], notebook["cells"])) if old != new] == [9, 11, 13]
+    assert [i for i, (old, new) in enumerate(zip(starter["cells"], notebook["cells"])) if old != new] == [11, 13]
     for index, name in ((9, "config"), (11, "network"), (13, "learning")):
         source = "".join(notebook["cells"][index]["source"])
         assert (OUTPUT / f"cell_{index:02d}_{name}.py").read_text(encoding="utf-8") == source
-        assert all(term not in source.lower() for term in ("snapshot", "bank", "checkpoint", ".zip"))
-    ns = load_cells(notebook, parent_dir, heuristic_path)
+        assert all(term not in source.lower() for term in (
+            "snapshot", "bank", "checkpoint", ".zip", "parent_state", "parent_model", "vdn_v11_dir",
+        ))
+    learning = "".join(notebook["cells"][13]["source"])
+    train = next(node for node in ast.parse(learning).body
+                 if isinstance(node, ast.FunctionDef) and node.name == "train_one_setting")
+    initialize = next(node for node in train.body if isinstance(node, ast.Assign)
+                      and any(isinstance(target, ast.Name) and target.id == "online" for target in node.targets))
+    assert learning.index("seed_everything(seed)") < learning.index("online = SurvivalAgentQ()")
+    assert "torch.load(" not in learning
+    start_online = compile(ast.Module(body=[initialize], type_ignores=[]), "online_init", "exec")
+    ns = load_cells(notebook, heuristic_path)
     assert ns["heuristic_policy"] is not None
     assert callable(ns["train_one_setting"])
     sampler = ns["make_opponent_sampler"](123)
@@ -121,27 +132,25 @@ def verify(reference, parent_dir, heuristic_path):
     obs = local_cases()
     with TemporaryDirectory() as scratch:
         directory = Path(scratch)
-        filename, sha = ns["PARENT_STATES"]["easy"]
-        (directory / filename).write_bytes(b"wrong")
-        try:
-            ns["resolve_parent_path"](directory, filename, sha)
-        except FileNotFoundError:
-            pass
-        else:
-            raise AssertionError("An invalid warm-start artifact was accepted.")
-        for setting in ("easy", "hard"):
-            model = ns["load_parent_model"](setting, guarded=True).eval()
-            raw = ns["load_parent_model"](setting).eval()
+        initial_weights = []
+        for seed in ns["TRAIN_SEEDS"].values():
+            torch.manual_seed(seed)
+            exec(start_online, ns)
+            model = ns["online"].eval()
+            torch.manual_seed(seed)
+            raw = ns["AgentQ"]().eval()
+            initial_weights.append(model.head.weight.detach().clone())
+            torch.testing.assert_close(model.head.weight, raw.head.weight, atol=0, rtol=0)
             test_actions_and_export(ns, model, raw, obs, directory)
+        assert not torch.equal(*initial_weights)
         test_replay_and_loss(ns, model, obs)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--reference", type=Path, required=True)
-    parser.add_argument("--parent-dir", type=Path, required=True)
     parser.add_argument("--heuristic", type=Path, required=True)
     args = parser.parse_args()
     torch.set_num_threads(1)
-    verify(args.reference, args.parent_dir, args.heuristic)
-    print("PASS: three cells, pinned v11 and H8, sampling, survival mask, replay/loss and TorchScript")
+    verify(args.reference, args.heuristic)
+    print("PASS: fresh Easy/Hard initialization, unchanged bot config, survival mask, replay/loss and TorchScript")
