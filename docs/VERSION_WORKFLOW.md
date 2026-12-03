@@ -2,6 +2,12 @@
 
 Use this workflow to propose, implement, compare or retire a value-track research edge. The [registry](../notebooks/submission/versions/registry.json) preserves the design lineage. The [version index](../notebooks/submission/versions/README.md) explains how to locate each local ticket. Policy and paper owners keep the independent schedules in the [team workflow](ARCHITECTURE.md). The value owner makes predictions, approves scope, interprets results and chooses the next edge. Codex helps check reasoning, implement the approved change and rehearse the defense.
 
+## Training version gate
+
+1. Record the approved algorithm, training configuration and combined version name together. `H100` denotes 100% heuristic opponents in names such as `VDN-H8-H100`. Keep historical names for existing Kaggle evidence.
+2. For a configuration-only version, compare the notebook source cells against its control and require exact matches outside §4 **Experiment Configuration**. Record the combined name in the version record or §4. If the configuration needs a new network or learner interface, get the owner's approval for a separate algorithm change.
+3. Verify the seed is set before each learner is created and that each setting starts with fresh weights, optimizer and replay. Exclude weight imports, warm starts and resume from earlier runs. The configured opponent policy serves its approved role independently of learner initialization.
+
 ## Start an edge
 
 1. Find the node by its canonical ID. Read its parent, direct control, single change and correctness gate. A parent identifies design ancestry. A control identifies the configuration actually compared. An issue dependency identifies work that must finish before that ticket can start. For an interaction, record all direct controls and their runs.
@@ -9,12 +15,25 @@ Use this workflow to propose, implement, compare or retire a value-track researc
 3. **Owner predicts first**, in Vietnamese if preferred. Write 5–10 lines identifying the observed problem or theoretical motivation, the one component to change, expected metric and direction, mechanism, and a situation where the child could lose. Codex waits for the owner's words, then checks the formula, primary source, leakage, masks and terminal semantics, supplies a counterexample and asks what result would falsify the claim.
 4. **Owner approves the exact comparison.** Pin parent and control run IDs, held-fixed inputs, seed streams, opponent suite, budget, primary metric and acceptance rule before observing results. For a root, record why a parent or control is inapplicable. A missing comparator on a non-root is a blocker for comparative claims. Each grouped issue may contain several edges. Approve, implement and review one edge at a time. A final package can change multiple factors if the card limits the claim to the package.
 
+## Source attribution
+
+1. In the edge card and development report, cite each paper that informed the change. Record the authors, title, publication year or preprint version, a DOI or primary-source link, and the section, equation or component used. Cite an inherited method where the report explains it and describe the source of a configuration-only comparison using its local evidence.
+2. Describe how the project adapts the cited technique, including any assumptions and the scope tested here. Record the owner's stated motivation and design decision and disclose Codex's actual contribution. Leave unconfirmed human statements open.
+3. Before marking the implementation documented, check that every paper-derived change has a citation beside its rationale and that the card and report agree on the cited mechanism. Link local run evidence separately when results become available.
+
 ## Test and measure
 
 1. Start with a hand-worked example, scenario or unit test matching the registry gate. Use the [section map](../notebooks/submission/README.md) for notebook edits. Codex shows the scoped diff and explains how the owner can check the changed computation. Preserve the protected evaluator, seeds, metrics, local actor inputs and export path.
 2. For trainable edges, smoke-train in the team Kaggle GPU copy. Check rollout, replay, finite updates and reload of both actors. A smoke pass supports an execution claim. Screen against the direct control on a development suite. Keep validation opponents and seeds held out, and reserve official evaluation for the course run.
 3. Match seed schedules and split environment, model initialization, exploration and opponent RNG streams. Log Easy and Hard separately, GPU, replay samples, optimizer updates and elapsed time. For throughput-sensitive changes compare at the same wall time **and** at equal environment steps, reporting optimizer updates or matching them when the question requires it. Report AUC on the corresponding axis, final score and W/D/L. For guidance, record advice exposure and agreement separately on live exploratory decisions. Other relevant metrics include snapshot mix, idle/rejoin, latency and steps/minute.
 4. Promote a screening result only after paired-seed confirmation. Record per-pair differences, uncertainty, held-out opponents, failure examples, and the budget available. A gain on just one seed stays preliminary. If time-matched improvement disappears at matched steps, attribute the observed gain to throughput where supported. If equal-step gains disappear under the time limit, record the cost when considering the formal A run.
+
+## Experimental scoring
+
+1. Keep the six [Subtask A](https://github.com/kanh2002/magent-battle-zones-marl/blob/main/description/main.tex#L249-L274) rows for each run. Record Easy→Easy (20 episodes), Hard→Hard (50) and Easy→Hard (50) against both Random and Staff Base. Use the official evaluator and seeds. Report win, draw and loss rates, kill and death percentages and K/D for each row. This is the A evidence table.
+2. Score each opponent with [`score_b`](../src/battle_rl/evaluation.py#L54) using `0.8 * (win + 0.5 * draw) + 0.2 * (kill_pct - death_pct + 100) / 200`. Win and draw are fractions, and kill and death are percentages on 0–100. Use unrounded inputs. K/D and episode length are diagnostic metrics outside the formula. Retire any composite that weights episode length or survival separately from the assignment formula.
+3. When screening with Subtask A results, label `100 * score_b` for the Staff Base rows on the Hard map as **Staff Hard proxy (/100)**. Report Hard→Hard and Easy→Hard separately. Use the intended actor's row for ranking. Record the source run, direct control, opponent and seeds. Describe a mean across algorithms as a comparison of the tested configurations and apply the pairing and confirmation rules above.
+4. For the [official Subtask B score](https://github.com/kanh2002/magent-battle-zones-marl/blob/main/description/main.tex#L297-L320), use the nominated frozen actor as red and each released baseline as blue for 50 Hard episodes with official seeds. Average the per-baseline scores equally. Record `results_B.json`, the baseline list and the nominated actor. The published formula contributes `25 * S_B` points to the course grade, subject to the instructor's grading rules.
 
 ## Interpret and choose
 

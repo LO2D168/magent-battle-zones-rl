@@ -4,6 +4,12 @@ Use English for tracked work and Vietnamese with the team lead. Read the [team w
 
 For a value version, comparison, issue, Kaggle evidence update or decision on the next edge, follow the [version workflow](docs/VERSION_WORKFLOW.md). Keep value research tickets in the ignored local tracker. Ask for the lead's prediction before offering yours, obtain their exact-edge decision before implementation, and let them interpret logs before your critique and viva. Ask the lead to resolve design conflicts. Record new algorithm ideas as designs and link measured claims to actual runs.
 
+Name every new training version `<algorithm>-<training-configuration>`, for example `VDN-H8-H100`. Make training-configuration changes only in §4 **Experiment Configuration**. Train each run and setting from scratch with freshly initialized learner weights. Check the [training version gate](docs/VERSION_WORKFLOW.md#training-version-gate) before packaging or launching.
+
+For experimental evaluation or ranking, apply the [assignment metric and scoring rules](docs/VERSION_WORKFLOW.md#experimental-scoring).
+
+Cite papers that inform a version in its edge card and development report. Follow the [source attribution workflow](docs/VERSION_WORKFLOW.md#source-attribution).
+
 ## AI publication rule
 
 1. Personal plans, private handoffs and draft reports stay local. A general request to commit, push or create a PR is insufficient permission to publish a report. Obtain the repository owner's explicit instruction identifying each report and the version or changes to share. This applies to algorithm write-ups, result summaries, the paper and personal reports in any location or format, including notebook outputs, attachments and PR text.

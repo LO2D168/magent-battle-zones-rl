@@ -2,7 +2,7 @@
 
 Start with [the owner–Codex workflow](../../../docs/VERSION_WORKFLOW.md). The [registry](registry.json) lists each canonical ID, type, historical aliases, parents, controls, change to test, evidence status, run IDs and ticket key. Use one [edge card](edge-card.md) for each comparison, including separate comparisons in a grouped ticket.
 
-## Work tree and evidence · 2 December 2026
+## Work tree and evidence · 3 December 2026
 
 ```text
 V0 instructor VDN [executed, partial source provenance]
@@ -11,21 +11,25 @@ V0 instructor VDN [executed, partial source provenance]
 │  └─ V4 G/O/L [v8 and v9 completed]
 │     └─ Action-aware V4 Q17 → V4 Q23 [unit checked]
 │        └─ V5a with H8 margin [unit checked, matched Kaggle run pending]
-│           └─ VDN-H8 [v11 completed; unified 2/3 H8 + 1/3 Random §4]
-│              ├─ VDN-H8 Survival [three-cell bundle, warm start from v11]
-│              ├─ VDN-H8-S (V15) [active in A_value_based.ipynb; unified 2/3 H8 + 1/3 Random §4]
-│              │  └─ VDN-H8-S-V7 (V16) [twin-head personal TD; unified 2/3 H8 + 1/3 Random §4]
-│              └─ QMIX-H8 (V17) [monotone QMIX mixer; unified 2/3 H8 + 1/3 Random §4]
+│           └─ VDN-H8 [v11 completed]
+│              ├─ VDN-H8-S [v15, v27, v30 H100, v31 HT50Self, v34 H50Self50 evaluated]
+│              │  ├─ VDN-H8-S-V7 Twin-Head Individual TD [v16 evaluated]
+│              │  ├─ VDN-H8-S-H50 [50% H8 / 50% Random, v39 evaluated]
+│              │  ├─ VDN-H8-S-N3-H50Self [3-step team TD, v40 evaluated]
+│              │  └─ VDN-H8-S-Rejoin-H50Self [local recovery and rejoin features, v41 evaluated]
+│              ├─ QMIX-H8 [v17, v28, v32 H100, v33 HT50Self, v35 H50Self50 evaluated]
+│              │  └─ V2-PE Context weights [unit checked, Kaggle run pending]
+│              └─ VDN-H8 Survival [three-cell bundle checked, Kaggle run pending]
 └─ V1 → V1-S → V7 → V7-V4 [all unit checked, GPU runs pending]
 
-H8 [Kaggle TorchScript actor lo2dcoder/heuristic/PyTorch/default/1] → tactical advice, opponent and optional teacher
+H8 [team actor verified] → tactical advice, opponent and optional teacher
 ```
 
-The tree traces the implemented variants. The registry gives the full hypothesis DAG, direct controls and ticket keys. H8 variants load the Kaggle-uploaded TorchScript H8 policy (`heuristic_policy.pt`, SHA-256 verified) in §4. Promotion and freeze require the owner's decision. [Registry](registry.json) · [2 December daily notebook](../../daily/2026-12-02-value.ipynb) · [1 December methods](../../../reports/value_based/20261201-value-versions.md) · [1 December results](../../../reports/results/20261201-value-versions.md)
+The registry retains the complete lineage, direct controls and ticket keys, including the retired S1/S2 branch. Promotion and freeze require the owner's decision. [Registry](registry.json) · [2 December daily notebook](../../daily/2026-12-02-value.ipynb) · [Methods](../../../reports/value_based/20261201-value-versions.md) · [Results](../../../reports/results/20261201-value-versions.md)
 
 | Version or branch | Source | Run evidence |
 |---|---|---|
-| Shared §4 Kaggle H8 config | [cell_09_config.py](source/cell_09_config.py) | 2/3 Kaggle H8 + 1/3 Random (`heuristic_random_2_1`) |
+| Shared H8 configuration | [§4](source/cell_09_config.py) | `heuristic_random_2_1` |
 | V0 | [Reference manifest](../../../runs/20261127-vdn-v0/manifest.json) | [Evaluation](../../../reports/results/20261127-vdn-v0.md) |
 | IQL-0-F | [Cells](source/IQL-0-F) | [v1 failed](../../../runs/20261201-iql0f-v1/manifest.json) · [v2](../../../runs/20261201-iql0f-v2/manifest.json) |
 | IQL-0-F-G / GOR | [G cells](source/IQL-0-F-G) · [GOR cells](source/IQL-0-F-GOR) | [v3](../../../runs/20261201-iql0fg-v3/manifest.json) · [v4](../../../runs/20261201-iql0fgor-v4/manifest.json) |
@@ -34,15 +38,38 @@ The tree traces the implemented variants. The registry gives the full hypothesis
 | V4 / V5a action-aware Q17 | [V4](source/V4-ActionQ17) · [V5a](source/V5a-ActionQ17) | Unit checks |
 | V4 / V5a action-aware Q23 | [V4](source/V4) · [V5a](source/V5a) | Unit checks, shared-bank comparison pending |
 | VDN-H8 | [Cells](source/VDN-H8) | [v11](../../../runs/20261201-vdn-h8-v11/manifest.json) |
-| VDN-H8 Survival | [Three-cell builder](source/VDN-H8-Survival/build.py) | [Historical v1](../../../runs/20261201-vdn-h8-survival-v1/manifest.json) |
-| VDN-H8-S (V15) | [Cells](source/VDN-H8-S) · [Value notebook](../A_value_based.ipynb) | Active template (2/3 Kaggle H8 + 1/3 Random) |
-| VDN-H8-S-V7 (V16) | [Cells](source/VDN-H8-S-V7) | Twin-head VDN-S (2/3 Kaggle H8 + 1/3 Random) |
-| QMIX-H8 (V17) | [Cells](source/QMIX-H8) | Monotone QMIX mixer (2/3 Kaggle H8 + 1/3 Random) |
+| VDN-H8-S | [Historical notebook builder](source/VDN-H8-S/build.py) · [Training protocol builder](source/build_h8_only.py) | v15 · [v27](../../../runs/20261202-vdn-h8-s-377126645/manifest.json) · [v30](../../../runs/20261203-vdn-h8-s-h100-v30/manifest.json) · [v31](../../../runs/20261203-vdn-h8-s-ht50self-v31/manifest.json) · [v34](../../../runs/20261203-vdn-h8-s-h50self50-v34/manifest.json) |
+| VDN-H8-S-H50 / VDN-H8-S-N3-H50Self | [Notebook and paste-cell builder](source/VDN-H8-S-N3/build.py) | [v39](../../../runs/20261203-vdn-h8-s-h50-377538972/manifest.json) · [v40](../../../runs/20261203-vdn-h8-s-n3-h50self-377539596/manifest.json) |
+| VDN-H8-S-Rejoin-H50Self | [Notebook and §5 paste-cell builder](source/VDN-H8-S-Rejoin/build.py) | [v41](../../../runs/20261203-vdn-h8-s-rejoin-h50self-377582574/manifest.json) |
+| VDN-H8-S1 / VDN-H8-S2 | [Archived algorithm builder](source/VDN-H8-S1-S2/build.py) | Retired by the owner · S1 [v36](../../../runs/20261203-vdn-h8-s1-h50self-377482618/manifest.json) · S2 unit checked |
+| QMIX-H8 | [Cells](source/QMIX-H8) · [Training protocol builder](source/build_h8_only.py) | [v28](../../../runs/20261202-qmix-h8-377128338/manifest.json) · [v32](../../../runs/20261203-qmix-h8-h100-v32/manifest.json) · [v33](../../../runs/20261203-qmix-h8-ht50self-v33/manifest.json) · [v35](../../../runs/20261203-qmix-h8-h50self50-v35/manifest.json) |
+| V2-PE | [Three-cell builder](source/V2-PE/build.py) | Unit checked, comparison against QMIX-H8 v28 pending |
+| VDN-H8-S-V7 | [Notebook builder](source/VDN-H8-S-V7/build.py) | Kaggle evaluated, evidence local |
+| VDN-H8 Survival | [Three-cell builder](source/VDN-H8-Survival/build.py) | Current bundle unit checked · [Historical v1](../../../runs/20261201-vdn-h8-survival-v1/manifest.json) |
 
-Use the value notebook at the recorded Git revision and attach Kaggle model `lo2dcoder/heuristic/PyTorch/default/1`. To reconstruct a research variant, replace **§4, §5 and §6** (`cells 9, 11, 13`) using the variant's `cell_09_config.py` (or the shared [source/cell_09_config.py](source/cell_09_config.py)), `cell_11_network.py`, and `cell_13_learning.py`. Non-H8 variants (`IQL-0-F`, `V1`, `V1-S`, `V7`, `V7-V4`) replace §5 and §6 with `TRAIN_OPPONENT_MODE = 'random'` in §4. Staff Base is used for evaluation. Historical manifests distinguish the Kaggle execution from the Git reproduction with comment formatting removed.
+Use the value notebook at the recorded Git revision. Replace the algorithm sections specified by each bundle. The historical Survival run attached the v11 output and called `run_h8_matches()` in a separate diagnostic cell. Staff Base is an evaluation opponent. Historical manifests distinguish the Kaggle execution from the Git reproduction with comment formatting removed.
 
-- **Survival bundle.** Run `python notebooks/submission/versions/source/VDN-H8-Survival/build.py`. The three generated cells and notebook go to `local/versions/VDN-H8-Survival/kaggle`. Attach the two pinned VDN-H8 v11 learner state files for the warm start. Training uses the shared H8/Random sampler. Use `run_h8_matches()` after official evaluation to compare the parent, guard-only and fine-tuned actors.
-- **H8-only trials.** Run `python notebooks/submission/versions/source/build_h8_only.py`. Both notebooks and a shared §4 go to `local/versions/h8-only/kaggle`. Paste that §4 into the corresponding VDN-H8-S or QMIX-H8 copy to train against H8 in every episode with the existing learner and evaluator.
+Build VDN-H8-S with `python notebooks/submission/versions/source/VDN-H8-S/build.py`. It writes a complete notebook and both paste cells to `local/versions/VDN-H8-S/kaggle`. Training opponents are Random and the embedded H8 scorer.
+
+Build VDN-H8-S-V7 with `python notebooks/submission/versions/source/VDN-H8-S-V7/build.py`. The two paste cells are in `local/versions/VDN-H8-S-V7/kaggle`. The learner adds an individual Double DQN head and keeps the same opponent selection rule and local inference interface.
+
+Build VDN-H8-Survival with `python notebooks/submission/versions/source/VDN-H8-Survival/build.py`. Each setting initializes a fresh learner after setting its seed and uses the sampler supplied by §4. For Kaggle v29, replace §6 and retain the current configuration. The original Survival source and run manifest describe the historical warm-start setup.
+
+The [archived S1/S2 builder](source/VDN-H8-S1-S2/build.py) reproduces the historical paste cells. S1 combines the Survival action guard and team death penalty. S2 adds the V7 individual TD head. The owner retired both versions after the S1 H50Self comparison and shelved the proposed S2-V7-V4 follow-up.
+
+Build the four VDN-H8-S and QMIX-H8 protocol variants with `python notebooks/submission/versions/source/build_h8_only.py --protocol HT100 --protocol HT50Self`. Each named folder in `local/versions/training-protocols/kaggle` contains §§4–6 and a complete notebook. HT100 uses H8 for every training episode. HT50Self samples H8, live self-play and Random with probabilities 0.50, 0.30 and 0.20. In a self-play episode, Blue greedily uses the current learner on Blue's observations. The original v27 and v28 results provide the per-architecture controls for the 2/3 H8 protocol.
+
+Build `VDN-H8-S-H50Self50` and `QMIX-H8-H50Self50` with `python notebooks/submission/versions/source/build_h8_only.py --protocol H50Self50`. Each uses a 50/50 H8 and live self-play sampler in §4. All other cells match its HT50Self control exactly. Both settings initialize fresh learners. Identify the new protocol in results with `training_opponent_mode=h50self50`.
+
+Build `VDN-H8-S-H50` and `VDN-H8-S-N3-H50Self` with `python notebooks/submission/versions/source/VDN-H8-S-N3/build.py`. The H50 paste cell replaces §4 of v31. The N3 paste cell replaces §6 and adapts Rainbow's multi-step return, equation (2). The complete notebooks use the team's timing harness. [Hessel et al., Rainbow](https://arxiv.org/abs/1710.02298)
+
+Build `VDN-H8-S-Rejoin-H50Self` with `python notebooks/submission/versions/source/VDN-H8-S-Rejoin/build.py`. The paste cell replaces §5 of v31. The five recovery and rejoin features use local observations and feed a learned Q residual. The complete notebook uses the team's timing harness and v31's opponent schedule.
+
+Build V2-PE with `python notebooks/submission/versions/source/V2-PE/build.py`. It writes the QMIX-H8-V2-PE notebook and all three paste cells to `local/versions/V2-PE/kaggle`. Replace §§5–6 in a copy of QMIX-H8 v28 to retain the direct control's configuration and timing harness.
+
+## League reproduction
+
+Use `PYTHONPATH=src python scripts/research/value_league/run_league.py --workdir <local-league-directory> --setting <easy-or-hard>` under Linux or WSL. Prepare the local `roster.json`, inference actors, course starter and environment archive before running. The runner checks the pinned inputs. `check_sides.py` uses the same directory for fresh-environment side controls. The tactical inference and CPU benchmark scripts under `scripts/research/value_tactics/` accept local artifacts as CLI arguments. These are development diagnostics.
 
 ## Local research tickets
 

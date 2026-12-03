@@ -246,16 +246,18 @@
         "V2"
       ],
       "controls": [
-        "V2"
+        "V2",
+        "QMIX-H8 v28 under the same H8/Random protocol"
       ],
-      "change_and_gate": "Generate mixer weights from pre-action agent context. Permute utilities, masks and features together and check all-dead slots.",
+      "change_and_gate": "Generate positive QMIX W1 rows with a shared function of pre-action local features, time and global state. Check permutation, monotonicity, all-dead masks and local actor export.",
       "verification": "Kaggle for empirical claims",
       "ticket": "06",
       "design_status": "SPEC_READY",
-      "evidence_status": "UNTESTED",
+      "evidence_status": "UNIT_PASS",
       "run_ids": [],
       "blocker": null,
-      "decision": null
+      "decision": null,
+      "source": "source/V2-PE"
     },
     {
       "id": "PE-linear",
@@ -2300,28 +2302,146 @@
       "question": "Does a training-only state value improve VDN-H8 at fixed guidance and opponents?",
       "kind": "LEARNER",
       "aliases": [],
-      "parents": ["VDN-H8"],
-      "components": ["V1-S"],
-      "controls": ["VDN-H8 with the same opponent protocol"],
+      "parents": [
+        "VDN-H8"
+      ],
+      "components": [
+        "V1-S"
+      ],
+      "controls": [
+        "VDN-H8 with the same Random/H8 schedule"
+      ],
       "change_and_gate": "Add a zero-initialized state-only additive bias to current and target team Q. Check zero-bias parity, terminal masking and local export. Compare at fixed budget with the same opponent protocol.",
       "verification": "Kaggle for empirical claims",
       "ticket": "32",
       "design_status": "SPEC_READY",
-      "evidence_status": "SMOKE_PASS",
-      "run_ids": [],
+      "evidence_status": "SCREENED",
+      "run_ids": [
+        "20261202-vdn-h8-s-377126645",
+        "20261203-vdn-h8-s-h100-v30",
+        "20261203-vdn-h8-s-ht50self-v31",
+        "20261203-vdn-h8-s-h50self50-v34"
+      ],
       "blocker": null,
       "decision": null,
       "source": "source/VDN-H8-S"
     },
     {
-      "id": "VDN-H8-S-V7",
-      "question": "Does an individual TD head improve the VDN-H8-S actor under the same training schedule?",
+      "id": "VDN-H8-S-H50",
+      "question": "What is the effect of replacing live self-play with Random at fixed 50% H8 exposure per episode?",
+      "kind": "TRAIN_SUPPORT",
+      "aliases": [],
+      "parents": [
+        "VDN-H8-S"
+      ],
+      "controls": [
+        "VDN-H8-S HT50Self v31"
+      ],
+      "change_and_gate": "Use 50% H8 and 50% Random in §4. Verify the same H8 draws under both training seeds, exact source matching outside §4, and fresh learner initialization.",
+      "verification": "Matched-budget Kaggle screening completed in v39 against v31. See the run manifest.",
+      "ticket": "32",
+      "design_status": "SPEC_READY",
+      "evidence_status": "SCREENED",
+      "run_ids": [
+        "20261203-vdn-h8-s-h50-377538972"
+      ],
+      "blocker": null,
+      "decision": null,
+      "source": "source/VDN-H8-S-N3/build.py"
+    },
+    {
+      "id": "VDN-H8-S-N3-H50Self",
+      "question": "Does a three-step team target improve VDN-H8-S under the v31 opponent schedule?",
+      "kind": "TD_TARGET",
+      "aliases": [],
+      "parents": [
+        "VDN-H8-S"
+      ],
+      "components": [
+        "3-step TD"
+      ],
+      "controls": [
+        "VDN-H8-S HT50Self v31"
+      ],
+      "change_and_gate": "Use up to three discounted team rewards with Double VDN bootstrap at the endpoint. Keep immediate crops and masks for risk supervision. Verify n=1 parity, terminal tails, separate risk and endpoint masks, and actor export.",
+      "verification": "Matched-budget Kaggle screening completed in v40 against v31. See the run manifest.",
+      "ticket": "22",
+      "design_status": "SPEC_READY",
+      "evidence_status": "SCREENED",
+      "run_ids": [
+        "20261203-vdn-h8-s-n3-h50self-377539596"
+      ],
+      "blocker": null,
+      "decision": null,
+      "source": "source/VDN-H8-S-N3/build.py"
+    },
+    {
+      "id": "VDN-H8-S-Rejoin-H50Self",
+      "question": "Can local recovery and rejoin features improve VDN-H8-S under the v31 opponent schedule?",
+      "kind": "ARCH",
+      "aliases": [],
+      "parents": [
+        "VDN-H8-S"
+      ],
+      "controls": [
+        "VDN-H8-S HT50Self v31"
+      ],
+      "change_and_gate": "Add five action-landing features for wounded recovery, green space and rejoining visible ready allies. Learn a zero-initialized Q residual with unchanged action choices, reward and TD. Check local visibility, occupancy, FP16 replay, initialization parity and actor export.",
+      "verification": "Matched-budget Kaggle screening completed in v41 against v31. See the run manifest.",
+      "ticket": "32",
+      "design_status": "SPEC_READY",
+      "evidence_status": "SCREENED",
+      "run_ids": [
+        "20261203-vdn-h8-s-rejoin-h50self-377582574"
+      ],
+      "blocker": null,
+      "decision": null,
+      "source": "source/VDN-H8-S-Rejoin/build.py"
+    },
+    {
+      "id": "QMIX-H8",
+      "question": "How does the state-conditioned monotone mixer change survival and closing speed versus VDN-H8-S under the same H8 training protocol?",
       "kind": "LEARNER",
       "aliases": [],
-      "parents": ["VDN-H8-S"],
-      "components": ["V7"],
-      "controls": ["VDN-H8-S under the same opponent protocol"],
-      "change_and_gate": "Add a personal Double DQN head to the shared local CNN with Huber loss weight 0.5. Check reward alignment, terminal masks, gradient flow and local actor export.",
+      "parents": [
+        "VDN-H8"
+      ],
+      "components": [
+        "V2"
+      ],
+      "controls": [
+        "VDN-H8-S under the same opponent protocol"
+      ],
+      "change_and_gate": "Replace the additive team value with a state-conditioned monotone mixer and retain the shared local AgentQ. Compare with VDN-H8-S at the same seed, budget and opponent sampler. Record survival, steps and updates.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "06",
+      "design_status": "SPEC_READY",
+      "evidence_status": "SCREENED",
+      "run_ids": [
+        "20261202-qmix-h8-377128338",
+        "20261203-qmix-h8-h100-v32",
+        "20261203-qmix-h8-ht50self-v33",
+        "20261203-qmix-h8-h50self50-v35"
+      ],
+      "blocker": null,
+      "decision": null,
+      "source": "source/QMIX-H8"
+    },
+    {
+      "id": "VDN-H8-S-V7",
+      "question": "Does a separate individual TD head improve the VDN-H8-S actor under the same training schedule?",
+      "kind": "LEARNER",
+      "aliases": [],
+      "parents": [
+        "VDN-H8-S"
+      ],
+      "components": [
+        "V7"
+      ],
+      "controls": [
+        "VDN-H8-S Kaggle script version 376842367"
+      ],
+      "change_and_gate": "Add an individual Double DQN head to the shared local CNN. Weight its current-alive mean Huber loss at 0.5. Check reward alignment, agent and episode termination, parent loss parity, gradient flow and local actor export. Compare at equal wall-clock budget and track steps and updates.",
       "verification": "Kaggle for empirical claims",
       "ticket": "05",
       "design_status": "SPEC_READY",
@@ -2332,35 +2452,17 @@
       "source": "source/VDN-H8-S-V7"
     },
     {
-      "id": "QMIX-H8",
-      "question": "How does the state-conditioned monotone mixer change survival and closing speed versus VDN-H8-S under the same H8 training protocol?",
-      "kind": "LEARNER",
-      "aliases": [],
-      "parents": ["VDN-H8"],
-      "components": ["V2"],
-      "controls": ["VDN-H8-S under the same opponent protocol"],
-      "change_and_gate": "Replace the additive team value with a state-conditioned monotone mixer and retain the local AgentQ and learning pipeline. Compare at the same seed, budget and opponent protocol.",
-      "verification": "Kaggle for empirical claims",
-      "ticket": "06",
-      "design_status": "SPEC_READY",
-      "evidence_status": "SMOKE_PASS",
-      "run_ids": [],
-      "blocker": null,
-      "decision": null,
-      "source": "source/QMIX-H8"
-    },
-    {
       "id": "VDN-H8-Survival",
-      "question": "Warm-start from v11. Mask attacks in a local disadvantage against multiple foes and fine-tune. Compare with VDN-H8 and a guard-only copy against H8.",
+      "question": "How do the Survival action mask and death shaping affect a learner trained from scratch against the configured bot?",
       "kind": "ASSEMBLY",
       "aliases": [],
       "parents": [
         "VDN-H8"
       ],
       "controls": [
-        "VDN-H8 plus the guard-only arm"
+        "VDN-H8 trained from scratch with the same opponent configuration"
       ],
-      "change_and_gate": "Warm-start from v11. Mask attacks in a local disadvantage against multiple foes and fine-tune. Compare with VDN-H8 and a guard-only copy against H8.",
+      "change_and_gate": "Create independent seeded Easy and Hard learners. Apply the existing local Survival action mask and death shaping with the opponent sampler supplied by the notebook.",
       "verification": "Kaggle for empirical claims",
       "ticket": "32",
       "design_status": "SPEC_READY",
@@ -2371,6 +2473,125 @@
       "blocker": "Kaggle GPU scheduling",
       "decision": null,
       "source": "source/VDN-H8-Survival"
+    },
+    {
+      "id": "VDN-H8-S1",
+      "question": "Does the Survival package reduce team losses on VDN-H8-S at an acceptable closing speed?",
+      "kind": "ASSEMBLY",
+      "aliases": [],
+      "parents": [
+        "VDN-H8-S"
+      ],
+      "components": [
+        "VDN-H8-Survival"
+      ],
+      "controls": [
+        "VDN-H8-S under the same training configuration"
+      ],
+      "change_and_gate": "Keep the S state baseline and local Q network. Apply the Survival action mask and team death penalty while retaining the parent learning rate, exploration schedule and H8 weight. Verify masked rollout, targets and export. Compare deaths and closing speed under matched training.",
+      "verification": "Owner closed the branch after the completed H50Self v36 comparison against VDN-H8-S v31. Run evidence is archived locally.",
+      "ticket": "32",
+      "design_status": "RETIRED",
+      "evidence_status": "REJECTED_BY_EVIDENCE",
+      "run_ids": [
+        "20261203-vdn-h8-s1-h50self-377482618"
+      ],
+      "blocker": null,
+      "decision": "REJECT_FOR_MAINLINE",
+      "source": "source/VDN-H8-S1-S2/build.py"
+    },
+    {
+      "id": "VDN-H8-S2",
+      "question": "Does V7 individual TD help VDN-H8-S when Survival already restricts the action set?",
+      "kind": "ASSEMBLY",
+      "aliases": [],
+      "parents": [
+        "VDN-H8-S1",
+        "VDN-H8-S-V7"
+      ],
+      "components": [
+        "VDN-H8-Survival"
+      ],
+      "controls": [
+        "VDN-H8-S1",
+        "VDN-H8-S-V7",
+        "VDN-H8-S under the same training configuration"
+      ],
+      "change_and_gate": "Combine the S1 guard and team shaping with the V7 auxiliary head and its 0.5 loss weight. Mask both next-state argmax operations and retain raw individual rewards. Compare the four matched configurations to estimate the interaction.",
+      "verification": "Unit checks passed. The owner closed this version because it inherits the Survival package from S1.",
+      "ticket": "32",
+      "design_status": "RETIRED",
+      "evidence_status": "UNIT_PASS",
+      "run_ids": [],
+      "blocker": null,
+      "decision": "REJECT_FOR_MAINLINE",
+      "source": "source/VDN-H8-S1-S2/build.py"
+    },
+    {
+      "id": "VDN-H8-S1-GuardOnly",
+      "question": "How much of the S1 result is explained by restricting weak units' actions?",
+      "kind": "LEARNER",
+      "aliases": [],
+      "parents": [
+        "VDN-H8-S1"
+      ],
+      "controls": [
+        "VDN-H8-S1",
+        "VDN-H8-S under the same training configuration"
+      ],
+      "change_and_gate": "Retired as a separate version by the owner. VDN-H8-S1 includes the guard together with the team death penalty.",
+      "verification": "Folded into the VDN-H8-S1 comparison",
+      "ticket": "32",
+      "design_status": "RETIRED",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": "MODIFY"
+    },
+    {
+      "id": "VDN-H8-S1-DeathOnly",
+      "question": "Does the extra team death penalty improve survival without restricting available actions?",
+      "kind": "LEARNER",
+      "aliases": [],
+      "parents": [
+        "VDN-H8-S1"
+      ],
+      "controls": [
+        "VDN-H8-S1",
+        "VDN-H8-S under the same training configuration"
+      ],
+      "change_and_gate": "Retired as a separate version by the owner. VDN-H8-S1 includes the team death penalty together with the guard.",
+      "verification": "Folded into the VDN-H8-S1 comparison",
+      "ticket": "32",
+      "design_status": "RETIRED",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": null,
+      "decision": "MODIFY"
+    },
+    {
+      "id": "VDN-H8-S2-V7-V4",
+      "question": "Can the declining V7-V4 auxiliary weight preserve S2's team behavior?",
+      "kind": "LEARNER",
+      "aliases": [],
+      "parents": [
+        "VDN-H8-S2"
+      ],
+      "components": [
+        "V7-V4"
+      ],
+      "controls": [
+        "VDN-H8-S2 with fixed auxiliary weight",
+        "VDN-H8-S1 under the same training configuration"
+      ],
+      "change_and_gate": "Screen the existing V7-V4 auxiliary weight schedule from 0.5 to 0.05 only if the S2 comparison warrants it. Hold the guard, shaping and other losses fixed. Measure encoder gradients and compare at the same steps and budget.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "32",
+      "design_status": "RETIRED",
+      "evidence_status": "UNTESTED",
+      "run_ids": [],
+      "blocker": "Parent VDN-H8-S2 is retired.",
+      "decision": "DEFER"
     }
   ]
 }
