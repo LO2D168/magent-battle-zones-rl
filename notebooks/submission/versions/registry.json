@@ -1920,14 +1920,40 @@
       "controls": [
         "V2"
       ],
-      "change_and_gate": "Choose CW or OW weighting and a matched scalar-Q control.",
+      "change_and_gate": "Compare an OW first edge with matched QMIX. Use evidence to decide whether to ablate or change the weighting rule.",
       "verification": "spec first",
       "ticket": "30",
-      "design_status": "UNSPECIFIED",
+      "design_status": "SPEC_READY",
       "evidence_status": "UNTESTED",
       "run_ids": [],
       "blocker": null,
-      "decision": null
+      "decision": "OW-QMIX-H8-V0-H100 approved against QMIX-H8-H100 v32."
+    },
+    {
+      "id": "OW-QMIX-H8-V0",
+      "question": "Can optimistic TD weighting with an independent centralized bootstrap improve QMIX-H8 under H100?",
+      "kind": "LEARNER",
+      "aliases": [
+        "OW-QMIX-H8-V0-H100"
+      ],
+      "parents": [
+        "QMIX-H8"
+      ],
+      "components": [
+        "Weighted QMIX"
+      ],
+      "controls": [
+        "QMIX-H8-H100 v32 (377409055)"
+      ],
+      "change_and_gate": "Fit an unrestricted centralized critic and an optimistic weighted monotonic MSE to the same detached backup. Check the target choice, masks, branch gradients and local-only actor export.",
+      "verification": "Kaggle for empirical claims",
+      "ticket": "30",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNIT_PASS",
+      "run_ids": [],
+      "blocker": null,
+      "decision": null,
+      "source": "source/OW-QMIX-H8-V0"
     },
     {
       "id": "QPLEX",

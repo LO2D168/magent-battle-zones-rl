@@ -2,7 +2,7 @@
 
 Start with [the owner–Codex workflow](../../../docs/VERSION_WORKFLOW.md). The [registry](registry.json) lists each canonical ID, type, historical aliases, parents, controls, change to test, evidence status, run IDs and ticket key. Use one [edge card](edge-card.md) for each comparison, including separate comparisons in a grouped ticket.
 
-## Work tree and evidence · 3 December 2026
+## Work tree and evidence · 4 December 2026
 
 ```text
 V0 instructor VDN [executed, partial source provenance]
@@ -18,7 +18,8 @@ V0 instructor VDN [executed, partial source provenance]
 │              │  ├─ VDN-H8-S-N3-H50Self [3-step team TD, v40 evaluated]
 │              │  └─ VDN-H8-S-Rejoin-H50Self [local recovery and rejoin features, v41 evaluated]
 │              ├─ QMIX-H8 [v17, v28, v32 H100, v33 HT50Self, v35 H50Self50 evaluated]
-│              │  └─ V2-PE Context weights [unit checked, Kaggle run pending]
+│              │  ├─ V2-PE Context weights [unit checked, Kaggle run pending]
+│              │  └─ Weighted QMIX → OW-QMIX-H8-V0-H100 [unit checked, Kaggle run pending]
 │              └─ VDN-H8 Survival [three-cell bundle checked, Kaggle run pending]
 └─ V1 → V1-S → V7 → V7-V4 [all unit checked, GPU runs pending]
 
@@ -44,6 +45,7 @@ The registry retains the complete lineage, direct controls and ticket keys, incl
 | VDN-H8-S1 / VDN-H8-S2 | [Archived algorithm builder](source/VDN-H8-S1-S2/build.py) | Retired by the owner · S1 [v36](../../../runs/20261203-vdn-h8-s1-h50self-377482618/manifest.json) · S2 unit checked |
 | QMIX-H8 | [Cells](source/QMIX-H8) · [Training protocol builder](source/build_h8_only.py) | [v28](../../../runs/20261202-qmix-h8-377128338/manifest.json) · [v32](../../../runs/20261203-qmix-h8-h100-v32/manifest.json) · [v33](../../../runs/20261203-qmix-h8-ht50self-v33/manifest.json) · [v35](../../../runs/20261203-qmix-h8-h50self50-v35/manifest.json) |
 | V2-PE | [Three-cell builder](source/V2-PE/build.py) | Unit checked, comparison against QMIX-H8 v28 pending |
+| OW-QMIX-H8-V0-H100 | [Three-cell builder](source/OW-QMIX-H8-V0/build.py) | Unit checked · [QMIX-H8-H100 v32 control](../../../runs/20261203-qmix-h8-h100-v32/manifest.json) |
 | VDN-H8-S-V7 | [Notebook builder](source/VDN-H8-S-V7/build.py) | Kaggle evaluated, evidence local |
 | VDN-H8 Survival | [Three-cell builder](source/VDN-H8-Survival/build.py) | Current bundle unit checked · [Historical v1](../../../runs/20261201-vdn-h8-survival-v1/manifest.json) |
 
@@ -66,6 +68,8 @@ Build `VDN-H8-S-H50` and `VDN-H8-S-N3-H50Self` with `python notebooks/submission
 Build `VDN-H8-S-Rejoin-H50Self` with `python notebooks/submission/versions/source/VDN-H8-S-Rejoin/build.py`. The paste cell replaces §5 of v31. The five recovery and rejoin features use local observations and feed a learned Q residual. The complete notebook uses the team's timing harness and v31's opponent schedule.
 
 Build V2-PE with `python notebooks/submission/versions/source/V2-PE/build.py`. It writes the QMIX-H8-V2-PE notebook and all three paste cells to `local/versions/V2-PE/kaggle`. Replace §§5–6 in a copy of QMIX-H8 v28 to retain the direct control's configuration and timing harness.
+
+Build `OW-QMIX-H8-V0-H100` with `python notebooks/submission/versions/source/OW-QMIX-H8-V0/build.py`. The output under `local/versions/OW-QMIX-H8-V0/kaggle` includes the course notebook and paste cells for §§4–6. V0 uses QMIX's local greedy actions, a separate training-only centralized critic for the bootstrap and optimistic weighting of the monotonic TD loss. [Weighted QMIX, §5](https://proceedings.neurips.cc/paper_files/paper/2020/file/73a427badebe0e32caa2e1fc7530b7f3-Paper.pdf)
 
 ## League reproduction
 
