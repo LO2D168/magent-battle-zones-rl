@@ -12,11 +12,11 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from build import OUTPUT, VERSION
+from build import OUTPUT, PROTOCOL_OUTPUT, VERSION
 
 
-def load_cells(network, learning):
-    ns = dict(bz=bz, np=np, torch=torch, nn=nn, F=F)
+def load_cells(network, learning, version=VERSION):
+    ns = dict(bz=bz, np=np, torch=torch, nn=nn, F=F, TRAINING_VERSION=version)
     exec(compile(network, "network", "exec"), ns)
     exec(compile(learning, "learning", "exec"), ns)
     return ns
@@ -169,11 +169,72 @@ def verify(template_path, control_path):
                 torch.testing.assert_close(logits, expected(obs), atol=0, rtol=0)
 
 
+def verify_protocols(template_path, protocol_root):
+    template = json.loads(template_path.read_bytes())["cells"]
+    protocols = {
+        "H100": (377409055, 1.0, 0.0, 0.0),
+        "HT50Self": (377409821, 0.5, 0.3, 0.2),
+        "H50Self50": (377431938, 0.5, 0.5, 0.0),
+    }
+    shared_learning = None
+    for protocol, (control_id, h8_ratio, self_ratio, random_ratio) in protocols.items():
+        version = f"{VERSION}-{protocol}"
+        directory = protocol_root / version
+        cells = json.loads((directory / f"A_value_based_{version}.ipynb").read_bytes())["cells"]
+        assert len(cells) == len(template)
+        assert [i for i, (a, b) in enumerate(zip(cells, template)) if a != b] == [9, 11, 13]
+        assert all(not cell.get("outputs") for cell in cells)
+        config, network, learning = ("".join(cells[i]["source"]) for i in (9, 11, 13))
+        for filename, source in (("09_config", config), ("11_network", network), ("13_learning", learning)):
+            assert (directory / f"cell_{filename}.py").read_text(encoding="utf-8") == source
+        if shared_learning is None:
+            shared_learning = cells[11], cells[13]
+        assert (cells[11], cells[13]) == shared_learning
+
+        config_ast = ast.parse(config)
+        assignments = {node.targets[0].id: node.value for node in config_ast.body
+                       if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)}
+        assert ast.literal_eval(assignments["TRAINING_VERSION"]) == version
+        assert ast.literal_eval(assignments["V2_PE_CONTROL_ID"]) == control_id
+        assert tuple(ast.literal_eval(assignments[k]) for k in ("HEURISTIC_RATIO", "SELF_PLAY_RATIO", "RANDOM_RATIO")) == (
+            h8_ratio, self_ratio, random_ratio,
+        )
+        assert ast.literal_eval(assignments["TRAIN_SEEDS"]) == {"easy": 123, "hard": 456}
+        assert [ast.literal_eval(assignments[key]) for key in ("EASY_MINUTES", "HARD_MINUTES")] == [25.0, 30.0]
+        sampler = next(node for node in config_ast.body if isinstance(node, ast.FunctionDef)
+                       and node.name == "make_opponent_sampler")
+        sampler_code = compile(ast.Module(body=[sampler], type_ignores=[]), "sampler", "exec")
+        for seed in (123, 456):
+            rng = np.random.default_rng(seed + 900)
+            h8 = object()
+            ns = dict(np=np, heuristic_policy=h8, RandomPolicy=lambda seed: seed, HEURISTIC_RATIO=h8_ratio,
+                      SELF_PLAY_RATIO=self_ratio, TRAIN_OPPONENT_MODE=ast.literal_eval(assignments["TRAIN_OPPONENT_MODE"]))
+            exec(sampler_code, ns)
+            sample = ns["make_opponent_sampler"](seed)
+            for draw in rng.random(2_000):
+                expected = ("heuristic", h8) if draw < h8_ratio else ("self_play", None)
+                if draw >= h8_ratio + self_ratio:
+                    expected = ("random", seed + 901)
+                assert sample() == expected
+
+    ns = load_cells(network, learning, version)
+    ns["DEVICE"] = torch.device("cpu")
+    actor = ns["TeamLearner"]().eval()
+    obs = fixture()[-1][0, :17]
+    with torch.inference_mode():
+        expected = actor(obs).argmax(-1).numpy()
+    np.testing.assert_array_equal(ns["self_play_actions"](actor, obs.numpy()), expected)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--template", type=Path, required=True)
     parser.add_argument("--control", type=Path, required=True)
+    parser.add_argument("--verify-protocols", action="store_true")
     args = parser.parse_args()
     torch.set_num_threads(1)
     verify(args.template, args.control)
     print("PASS: protected cells, aligned replay, monotonicity, permutation, masks, gradients and TorchScript")
+    if args.verify_protocols:
+        verify_protocols(args.template, PROTOCOL_OUTPUT)
+        print("PASS: named variants differ only in configuration, with seeded sampling and live self-play")

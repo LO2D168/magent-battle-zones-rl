@@ -241,20 +241,32 @@
       "id": "V2-PE",
       "question": "Do per-agent context weights help while preserving slot symmetry?",
       "kind": "LEARNER",
-      "aliases": [],
+      "aliases": [
+        "QMIX-H8-V2-PE",
+        "QMIX-H8-V2-PE-H100",
+        "QMIX-H8-V2-PE-HT50Self",
+        "QMIX-H8-V2-PE-H50Self50"
+      ],
       "parents": [
         "V2"
       ],
       "controls": [
         "V2",
-        "QMIX-H8 v28 under the same H8/Random protocol"
+        "QMIX-H8 v28 under the same H8/Random protocol",
+        "QMIX-H8-H100 v32 (377409055)",
+        "QMIX-H8-HT50Self v33 (377409821)",
+        "QMIX-H8-H50Self50 v35 (377431938)"
       ],
       "change_and_gate": "Generate positive QMIX W1 rows with a shared function of pre-action local features, time and global state. Check permutation, monotonicity, all-dead masks and local actor export.",
       "verification": "Kaggle for empirical claims",
       "ticket": "06",
       "design_status": "SPEC_READY",
-      "evidence_status": "UNIT_PASS",
-      "run_ids": [],
+      "evidence_status": "SCREENED",
+      "run_ids": [
+        "20261204-qmix-h8-v2-pe-h100-v47",
+        "20261204-qmix-h8-v2-pe-ht50self-v48",
+        "20261204-qmix-h8-v2-pe-h50self50-v49"
+      ],
       "blocker": null,
       "decision": null,
       "source": "source/V2-PE"
@@ -1931,10 +1943,12 @@
     },
     {
       "id": "OW-QMIX-H8-V0",
-      "question": "Can optimistic TD weighting with an independent centralized bootstrap improve QMIX-H8 under H100?",
+      "question": "Can optimistic TD weighting with an independent centralized bootstrap improve QMIX-H8 under matched opponent schedules?",
       "kind": "LEARNER",
       "aliases": [
-        "OW-QMIX-H8-V0-H100"
+        "OW-QMIX-H8-V0-H100",
+        "OW-QMIX-H8-V0-HT50Self",
+        "OW-QMIX-H8-V0-H50Self50"
       ],
       "parents": [
         "QMIX-H8"
@@ -1943,17 +1957,27 @@
         "Weighted QMIX"
       ],
       "controls": [
-        "QMIX-H8-H100 v32 (377409055)"
+        "QMIX-H8-H100 v32 (377409055)",
+        "QMIX-H8-HT50Self v33 (377409821)",
+        "QMIX-H8-H50Self50 v35 (377431938)"
       ],
       "change_and_gate": "Fit an unrestricted centralized critic and an optimistic weighted monotonic MSE to the same detached backup. Check the target choice, masks, branch gradients and local-only actor export.",
       "verification": "Kaggle for empirical claims",
       "ticket": "30",
       "design_status": "SPEC_READY",
-      "evidence_status": "UNIT_PASS",
-      "run_ids": [],
+      "evidence_status": "SCREENED",
+      "run_ids": [
+        "20261204-ow-qmix-h8-v0-h100-v50",
+        "20261204-ow-qmix-h8-v0-ht50self-smoke-v51",
+        "20261204-ow-qmix-h8-v0-ht50self-v52",
+        "20261204-ow-qmix-h8-v0-h50self50-v53"
+      ],
       "blocker": null,
       "decision": null,
-      "source": "source/OW-QMIX-H8-V0"
+      "source": "../../../runs/20261204-ow-qmix-h8-v0-h100-v50/manifest.json",
+      "h100_source_commit": "0095b0ee0fb19e11ce6b248da9b7bc1232ca9ab2",
+      "h100_builder_at_revision": "notebooks/submission/versions/source/OW-QMIX-H8-V0/build.py",
+      "source_note": "Use the H100 revision for its builder. The mixed schedules have their own executed Kaggle source in each manifest."
     },
     {
       "id": "QPLEX",
@@ -2353,6 +2377,24 @@
       "source": "source/VDN-H8-S"
     },
     {
+      "id": "VDN-H8-S-PELinear",
+      "question": "Can positive shared context weights improve VDN-H8-S when the opponent schedule is held fixed?",
+      "kind": "LEARNER",
+      "aliases": [],
+      "parents": ["VDN-H8-S"],
+      "components": ["PE-linear"],
+      "controls": ["VDN-H8-S v31 for HT50Self", "VDN-H8-S v30 for H100", "VDN-H8-S v39 for canceled H50 attempt", "VDN-H8-S v27 for canceled H2R1 attempt"],
+      "change_and_gate": "Weight the masked local Q sum by bounded positive pre-action context weights initialized to one. Keep the state baseline and local export. Check initialization parity, context alignment, masks, gradients and slot permutation.",
+      "verification": "HT50Self v45 and H100 v46 completed matched-schedule Kaggle screening. All six Subtask A rows and both actors verified for each run. H50 v43 and H2R1 v44 canceled.",
+      "ticket": "06",
+      "design_status": "SPEC_READY",
+      "evidence_status": "SCREENED",
+      "run_ids": ["20261204-vdn-h8-s-pelinear-ht50self-v45", "20261204-vdn-h8-s-pelinear-h100-v46"],
+      "blocker": null,
+      "decision": null,
+      "source": "source/VDN-H8-S-PELinear/build.py"
+    },
+    {
       "id": "VDN-H8-S-H50",
       "question": "What is the effect of replacing live self-play with Random at fixed 50% H8 exposure per episode?",
       "kind": "TRAIN_SUPPORT",
@@ -2618,6 +2660,142 @@
       "run_ids": [],
       "blocker": "Parent VDN-H8-S2 is retired.",
       "decision": "DEFER"
+    },
+    {
+      "id": "VDN-H8-S-Fixed",
+      "question": "Can the revised TD update and 18/37 training allocation improve VDN-H8-S?",
+      "kind": "LEARNER",
+      "aliases": [
+        "VDN-H8-S-Fixed-H100",
+        "VDN-H8-S-Fixed-HT50Self"
+      ],
+      "parents": [
+        "VDN-H8-S"
+      ],
+      "controls": [
+        "VDN-H8-S-H100 v30",
+        "VDN-H8-S-HT50Self v31"
+      ],
+      "change_and_gate": "Rework replay, target updates, optimizer and training schedules on the VDN-H8-S mixer. Compare at matched steps and wall time.",
+      "verification": "Full Kaggle evidence for the completed schedules. One training seed per setting.",
+      "ticket": "04",
+      "design_status": "SPEC_READY",
+      "evidence_status": "SCREENED",
+      "run_ids": [
+        "20261204-vdn-h8-s-fixed-h100-argebmunt-v1",
+        "20261204-vdn-h8-s-fixed-ht50self-argebmunt-v1",
+        "20261204-vdn-h8-s-fixed-ht50self-v54"
+      ],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "VDN-H8-S-PELinear-Fixed",
+      "question": "Do normalized live-agent weights preserve the team value scale?",
+      "kind": "LEARNER",
+      "aliases": [
+        "VDN-H8-S-PELinear-Fixed-H100",
+        "VDN-H8-S-PELinear-Fixed-HT50Self"
+      ],
+      "parents": [
+        "VDN-H8-S-PELinear"
+      ],
+      "controls": [
+        "VDN-H8-S-PELinear-H100 v46",
+        "VDN-H8-S-PELinear-HT50Self v45",
+        "VDN-H8-S-Fixed under the same schedule"
+      ],
+      "change_and_gate": "Normalize the live-agent mean weight to one and check masks, permutation and initialization parity.",
+      "verification": "Local correctness checks. Full Kaggle evidence pending.",
+      "ticket": "06",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNIT_PASS",
+      "run_ids": [],
+      "blocker": "Kaggle screening pending.",
+      "decision": null
+    },
+    {
+      "id": "QMIX-H8-Fixed",
+      "question": "Does the shared Fixed training loop improve the original QMIX mixer?",
+      "kind": "LEARNER",
+      "aliases": [
+        "QMIX-H8-Fixed-H100",
+        "QMIX-H8-Fixed-HT50Self"
+      ],
+      "parents": [
+        "QMIX-H8"
+      ],
+      "controls": [
+        "QMIX-H8-H100 v32",
+        "QMIX-H8-HT50Self v33"
+      ],
+      "change_and_gate": "Use the shared Fixed learner recipe and the original QMIX mixer. Compare update rates and survival on both settings.",
+      "verification": "Full Kaggle evidence for the completed schedules. One training seed per setting.",
+      "ticket": "06",
+      "design_status": "SPEC_READY",
+      "evidence_status": "SCREENED",
+      "run_ids": [
+        "20261204-qmix-h8-fixed-h100-argebmunt-v1",
+        "20261204-qmix-h8-fixed-ht50self-argebmunt-v1"
+      ],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "QMIX-H8-V2-PE-Fixed",
+      "question": "Can normalized context weights improve credit assignment without lowering Easy performance?",
+      "kind": "LEARNER",
+      "aliases": [
+        "QMIX-H8-V2-PE-Fixed-H100",
+        "QMIX-H8-V2-PE-Fixed-HT50Self"
+      ],
+      "parents": [
+        "V2-PE"
+      ],
+      "controls": [
+        "QMIX-H8-V2-PE-H100 v47",
+        "QMIX-H8-V2-PE-HT50Self v48",
+        "QMIX-H8-Fixed under the same schedule"
+      ],
+      "change_and_gate": "Normalize mixing weights and condition on local vulnerability and exposure. Check monotonicity, permutation and relative credit.",
+      "verification": "Full Kaggle evidence for the completed schedules. One training seed per setting.",
+      "ticket": "06",
+      "design_status": "SPEC_READY",
+      "evidence_status": "SCREENED",
+      "run_ids": [
+        "20261204-qmix-h8-v2-pe-fixed-h100-argebmunt-v1",
+        "20261204-qmix-h8-v2-pe-fixed-ht50self-argebmunt-v1"
+      ],
+      "blocker": null,
+      "decision": null
+    },
+    {
+      "id": "OW-QMIX-H8-V0-Fixed",
+      "question": "Can a smaller centralized critic recover update throughput while preserving policy quality?",
+      "kind": "LEARNER",
+      "aliases": [
+        "OW-QMIX-H8-V0-Fixed-H100",
+        "OW-QMIX-H8-V0-Fixed-HT50Self"
+      ],
+      "parents": [
+        "OW-QMIX-H8-V0"
+      ],
+      "controls": [
+        "OW-QMIX-H8-V0-H100 v50",
+        "OW-QMIX-H8-V0-HT50Self v52",
+        "QMIX-H8-Fixed under the same schedule"
+      ],
+      "change_and_gate": "Reuse detached encoder features in a pooled centralized critic and use the optimistic Smooth L1 objective. Check branch gradients and policy export.",
+      "verification": "Full Kaggle evidence for the completed schedules. One training seed per setting.",
+      "ticket": "30",
+      "design_status": "SPEC_READY",
+      "evidence_status": "SCREENED",
+      "run_ids": [
+        "20261204-ow-qmix-h8-v0-fixed-h100-argebmunt-v1",
+        "20261204-ow-qmix-h8-v0-fixed-ht50self-argebmunt-v1"
+      ],
+      "blocker": null,
+      "decision": null
     }
   ]
 }

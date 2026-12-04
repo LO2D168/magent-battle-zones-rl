@@ -16,17 +16,26 @@ V0 instructor VDN [executed, partial source provenance]
 │              │  ├─ VDN-H8-S-V7 Twin-Head Individual TD [v16 evaluated]
 │              │  ├─ VDN-H8-S-H50 [50% H8 / 50% Random, v39 evaluated]
 │              │  ├─ VDN-H8-S-N3-H50Self [3-step team TD, v40 evaluated]
-│              │  └─ VDN-H8-S-Rejoin-H50Self [local recovery and rejoin features, v41 evaluated]
+│              │  ├─ VDN-H8-S-Rejoin-H50Self [local recovery and rejoin features, v41 evaluated]
+│              │  ├─ VDN-H8-S1 [v36 screened, v37/v38 canceled, branch retired]
+│              │  │  └─ VDN-H8-S2 [S1 + V7, unit checked, branch retired]
+│              │  └─ VDN-H8-S-PELinear [v42 smoke, v43/v44 canceled, v45/v46 screened]
 │              ├─ QMIX-H8 [v17, v28, v32 H100, v33 HT50Self, v35 H50Self50 evaluated]
-│              │  ├─ V2-PE Context weights [unit checked, Kaggle run pending]
-│              │  └─ Weighted QMIX → OW-QMIX-H8-V0-H100 [unit checked, Kaggle run pending]
+│              │  ├─ QMIX-H8-V2-PE [shared per-agent context weights]
+│              │  │  ├─ H100 v47 vs v32 [screened]
+│              │  │  ├─ HT50Self v48 vs v33 [screened]
+│              │  │  └─ H50Self50 v49 vs v35 [screened]
+│              │  └─ OW-QMIX-H8-V0 [optimistic TD weighting and centralized critic]
+│              │     ├─ H100 v50 vs v32 [screened]
+│              │     ├─ HT50Self v51 smoke → v52 vs v33 [screened]
+│              │     └─ H50Self50 v53 vs v35 [screened]
 │              └─ VDN-H8 Survival [three-cell bundle checked, Kaggle run pending]
 └─ V1 → V1-S → V7 → V7-V4 [all unit checked, GPU runs pending]
 
 H8 [team actor verified] → tactical advice, opponent and optional teacher
 ```
 
-The registry retains the complete lineage, direct controls and ticket keys, including the retired S1/S2 branch. Promotion and freeze require the owner's decision. [Registry](registry.json) · [2 December daily notebook](../../daily/2026-12-02-value.ipynb) · [Methods](../../../reports/value_based/20261201-value-versions.md) · [Results](../../../reports/results/20261201-value-versions.md)
+The results and matched controls for the December 4 screens are in the [daily notebook](../../daily/2026-12-04-value.ipynb). Kaggle v51 is a smoke run. Screened results use one training seed per setting. The registry records design ancestry, controls and run evidence separately. [Scoring and confirmation](../../../docs/VERSION_WORKFLOW.md#experimental-scoring) · [Registry](registry.json)
 
 | Version or branch | Source | Run evidence |
 |---|---|---|
@@ -42,10 +51,11 @@ The registry retains the complete lineage, direct controls and ticket keys, incl
 | VDN-H8-S | [Historical notebook builder](source/VDN-H8-S/build.py) · [Training protocol builder](source/build_h8_only.py) | v15 · [v27](../../../runs/20261202-vdn-h8-s-377126645/manifest.json) · [v30](../../../runs/20261203-vdn-h8-s-h100-v30/manifest.json) · [v31](../../../runs/20261203-vdn-h8-s-ht50self-v31/manifest.json) · [v34](../../../runs/20261203-vdn-h8-s-h50self50-v34/manifest.json) |
 | VDN-H8-S-H50 / VDN-H8-S-N3-H50Self | [Notebook and paste-cell builder](source/VDN-H8-S-N3/build.py) | [v39](../../../runs/20261203-vdn-h8-s-h50-377538972/manifest.json) · [v40](../../../runs/20261203-vdn-h8-s-n3-h50self-377539596/manifest.json) |
 | VDN-H8-S-Rejoin-H50Self | [Notebook and §5 paste-cell builder](source/VDN-H8-S-Rejoin/build.py) | [v41](../../../runs/20261203-vdn-h8-s-rejoin-h50self-377582574/manifest.json) |
+| VDN-H8-S-PELinear | [Notebook and paste-cell builder](source/VDN-H8-S-PELinear/build.py) | [HT50Self v45](../../../runs/20261204-vdn-h8-s-pelinear-ht50self-v45/manifest.json) · [H100 v46](../../../runs/20261204-vdn-h8-s-pelinear-h100-v46/manifest.json) |
 | VDN-H8-S1 / VDN-H8-S2 | [Archived algorithm builder](source/VDN-H8-S1-S2/build.py) | Retired by the owner · S1 [v36](../../../runs/20261203-vdn-h8-s1-h50self-377482618/manifest.json) · S2 unit checked |
 | QMIX-H8 | [Cells](source/QMIX-H8) · [Training protocol builder](source/build_h8_only.py) | [v28](../../../runs/20261202-qmix-h8-377128338/manifest.json) · [v32](../../../runs/20261203-qmix-h8-h100-v32/manifest.json) · [v33](../../../runs/20261203-qmix-h8-ht50self-v33/manifest.json) · [v35](../../../runs/20261203-qmix-h8-h50self50-v35/manifest.json) |
-| V2-PE | [Three-cell builder](source/V2-PE/build.py) | Unit checked, comparison against QMIX-H8 v28 pending |
-| OW-QMIX-H8-V0-H100 | [Three-cell builder](source/OW-QMIX-H8-V0/build.py) | Unit checked · [QMIX-H8-H100 v32 control](../../../runs/20261203-qmix-h8-h100-v32/manifest.json) |
+| QMIX-H8-V2-PE | [Three-cell builder](source/V2-PE/build.py) | [H100 v47](../../../runs/20261204-qmix-h8-v2-pe-h100-v47/manifest.json) · [HT50Self v48](../../../runs/20261204-qmix-h8-v2-pe-ht50self-v48/manifest.json) · [H50Self50 v49](../../../runs/20261204-qmix-h8-v2-pe-h50self50-v49/manifest.json) |
+| OW-QMIX-H8-V0 | [H100 builder](source/OW-QMIX-H8-V0/build.py) at `0095b0e`. The mixed runs have their own source hashes. | [H100 v50](../../../runs/20261204-ow-qmix-h8-v0-h100-v50/manifest.json) · [HT50Self smoke v51](../../../runs/20261204-ow-qmix-h8-v0-ht50self-smoke-v51/manifest.json) · [HT50Self v52](../../../runs/20261204-ow-qmix-h8-v0-ht50self-v52/manifest.json) · [H50Self50 v53](../../../runs/20261204-ow-qmix-h8-v0-h50self50-v53/manifest.json) |
 | VDN-H8-S-V7 | [Notebook builder](source/VDN-H8-S-V7/build.py) | Kaggle evaluated, evidence local |
 | VDN-H8 Survival | [Three-cell builder](source/VDN-H8-Survival/build.py) | Current bundle unit checked · [Historical v1](../../../runs/20261201-vdn-h8-survival-v1/manifest.json) |
 
@@ -67,9 +77,13 @@ Build `VDN-H8-S-H50` and `VDN-H8-S-N3-H50Self` with `python notebooks/submission
 
 Build `VDN-H8-S-Rejoin-H50Self` with `python notebooks/submission/versions/source/VDN-H8-S-Rejoin/build.py`. The paste cell replaces §5 of v31. The five recovery and rejoin features use local observations and feed a learned Q residual. The complete notebook uses the team's timing harness and v31's opponent schedule.
 
-Build V2-PE with `python notebooks/submission/versions/source/V2-PE/build.py`. It writes the QMIX-H8-V2-PE notebook and all three paste cells to `local/versions/V2-PE/kaggle`. Replace §§5–6 in a copy of QMIX-H8 v28 to retain the direct control's configuration and timing harness.
+Build `VDN-H8-S-PELinear` with `python notebooks/submission/versions/source/VDN-H8-S-PELinear/build.py`. The builder writes paste cells and notebooks for H2R1, H50, H100, HT50Self, H50Self50 and Random. Only §4 varies across configurations. The training-only weighted sum starts at the original normalized VDN sum, and the exported actor retains its local observation interface.
 
-Build `OW-QMIX-H8-V0-H100` with `python notebooks/submission/versions/source/OW-QMIX-H8-V0/build.py`. The output under `local/versions/OW-QMIX-H8-V0/kaggle` includes the course notebook and paste cells for §§4–6. V0 uses QMIX's local greedy actions, a separate training-only centralized critic for the bootstrap and optimistic weighting of the monotonic TD loss. [Weighted QMIX, §5](https://proceedings.neurips.cc/paper_files/paper/2020/file/73a427badebe0e32caa2e1fc7530b7f3-Paper.pdf)
+Build the three ranked QMIX-H8-V2-PE configurations with `python notebooks/submission/versions/source/V2-PE/build.py --protocol H100 --protocol HT50Self --protocol H50Self50`. Each directory under `local/versions/V2-PE/training-configs` contains a notebook and the three paste cells for §§4–6. The variants share §§5–6 and differ only in §4. For the original v28 H8/Random comparison, run the builder without `--protocol` to write the original bundle to `local/versions/V2-PE/kaggle`.
+
+## Fixed variants
+
+The Fixed variants descend from VDN-H8-S, VDN-H8-S-PELinear, QMIX-H8, V2-PE and OW-QMIX-H8-V0. The registry links the five designs to their controls and run status. The prototype bundles are recorded by their notebook cell hashes. [Daily notebook and run list](../../daily/2026-12-04-value.ipynb)
 
 ## League reproduction
 
