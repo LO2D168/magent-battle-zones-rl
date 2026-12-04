@@ -12,6 +12,8 @@ Copy once per comparison. Keep human entries under the owner's authorship. Use a
 | Root or missing-control explanation | |
 | Source SHA and notebook section | |
 | Observed problem, earlier evidence IDs, theory or source | |
+| Papers, specific components used and project adaptations | |
+| Owner's stated motivation and contributions, including AI assistance | |
 | Owner's 5–10 line prediction, mechanism and falsifier | |
 | Codex critique and counterexample | |
 | Exact change approved by the owner and held-fixed factors | |
