@@ -11,7 +11,13 @@ replace_once = BASE["replace_once"]
 VERSION = "QMIX-H8-V2-PE"
 OUTPUT = ROOT / "local/versions/V2-PE/kaggle"
 PROTOCOL_OUTPUT = OUTPUT.parent / "training-configs"
-PROTOCOLS = ("heuristic_random_2_1", "H100")
+PROTOCOLS = ("heuristic_random_2_1", "H100", "HT50Self", "H50Self50")
+CONTROL_VERSIONS = {
+    "heuristic_random_2_1": 377128338,
+    "H100": 377409055,
+    "HT50Self": 377409821,
+    "H50Self50": 377431938,
+}
 
 
 def network_cell(source):
@@ -50,6 +56,21 @@ def learning_cell(source):
     return source
 
 
+def protocol_config(source, protocol):
+    if protocol == "H100":
+        source = BASE["h8_only_config"](source)
+    elif protocol in ("HT50Self", "H50Self50"):
+        source = BASE["ht50self_config"](source, include_random=protocol == "HT50Self")
+    if protocol in ("heuristic_random_2_1", "H100"):
+        random_ratio = "1.0 / 3.0" if protocol == "heuristic_random_2_1" else "0.0"
+        source = replace_once(source, "\nTRAIN_OPPONENT_MODE = ",
+                              f"\nSELF_PLAY_RATIO = 0.0\nRANDOM_RATIO = {random_ratio}\nTRAIN_OPPONENT_MODE = ")
+    return replace_once(source, "\n# Staff Base policy:",
+                        f"\nTRAINING_VERSION = {f'{VERSION}-{protocol}'!r}\n"
+                        f"V2_PE_CONTROL_ID = {CONTROL_VERSIONS[protocol]}\n"
+                        "print('Training version:', TRAINING_VERSION)\n\n# Staff Base policy:")
+
+
 def build(out, protocol=None):
     if protocol is not None and protocol not in PROTOCOLS:
         raise ValueError(f"Unknown training configuration: {protocol}")
@@ -59,11 +80,17 @@ def build(out, protocol=None):
     if config.strip() != read_base(f"{parent}/cell_09_config.py").strip():
         raise ValueError("The template and QMIX-H8 must use the same opponent configuration.")
     version = VERSION if protocol is None else f"{VERSION}-{protocol}"
-    if protocol == "H100":
-        config = BASE["h8_only_config"](config)
-        notebook["cells"][9]["source"] = config.splitlines(keepends=True)
     network = network_cell(read_base(f"{parent}/cell_11_network.py"))
     learning = learning_cell(read_base(f"{parent}/cell_13_learning.py"))
+    if protocol is not None:
+        config = protocol_config(config, protocol)
+        notebook["cells"][9]["source"] = config.splitlines(keepends=True)
+        network = replace_once(network, 'ALG_NAME = "qmix_h8_v2_pe"',
+                               'ALG_NAME = TRAINING_VERSION.lower().replace("-", "_")')
+        learning = BASE["ht50self_learning"](learning)
+        learning = replace_once(learning, 'parent_script_version_id=377128338, agent_context="local_features_10",',
+                                'parent_script_version_id=377128338, control_script_version_id=V2_PE_CONTROL_ID,\n'
+                                '                    agent_context="local_features_10",')
     out.mkdir(parents=True, exist_ok=True)
     for index, name, code in ((9, "config", config), (11, "network", network), (13, "learning", learning)):
         filename = f"cell_{index:02d}_{name}.py"
@@ -77,7 +104,7 @@ def build(out, protocol=None):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Build V2-PE on the QMIX-H8 v28 control.")
+    parser = argparse.ArgumentParser(description="Build V2-PE with a matched QMIX-H8 training configuration.")
     parser.add_argument("--protocol", choices=PROTOCOLS, action="append")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
