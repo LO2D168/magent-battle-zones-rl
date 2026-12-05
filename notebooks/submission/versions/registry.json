@@ -2000,6 +2000,107 @@
       "decision": null
     },
     {
+      "id": "QPLEX-base",
+      "question": "Can positive action-conditioned advantage weights improve QMIX-H8 coordination within the GPU budget?",
+      "kind": "LEARNER",
+      "aliases": [
+        "QPLEX-base-H50Self",
+        "QPLEX-base-H50Self50",
+        "QPLEX-base-H100"
+      ],
+      "parents": [
+        "QPLEX",
+        "QMIX-H8"
+      ],
+      "controls": [
+        "QMIX-H8 under the same opponent schedule and time budget"
+      ],
+      "change_and_gate": "Mix masked local advantages with positive action-conditioned weights and preserve the crop-only actor.",
+      "verification": "CPU checks and three completed Kaggle opponent-schedule screens. One training seed per setting.",
+      "ticket": "30",
+      "design_status": "SPEC_READY",
+      "evidence_status": "SCREENED",
+      "run_ids": [
+        "20261205-qplex-base-h50self-v58",
+        "20261205-qplex-base-h50self50-v59",
+        "20261205-qplex-base-h100-v60"
+      ],
+      "blocker": "Fresh matched-budget QMIX-H8 controls and paired-seed confirmation are pending.",
+      "decision": null
+    },
+    {
+      "id": "QPLEX-EMA",
+      "question": "Does smoothing the QPLEX target improve convergence under the wall-clock budget?",
+      "kind": "LEARNER",
+      "aliases": [
+        "QPLEX-EMA-H50Self",
+        "QPLEX-EMA-H50Self50",
+        "QPLEX-EMA-H100"
+      ],
+      "parents": [
+        "QPLEX-base"
+      ],
+      "controls": [
+        "QPLEX-base under the same opponent schedule and time budget"
+      ],
+      "change_and_gate": "Replace the periodic target copy with a lag-matched EMA for AgentQ and mixer.",
+      "verification": "Checked the interpolation recurrence, unchanged buffers, and a gradient-free target. All bundles passed protected-cell, 81-slot TD and actor reload checks.",
+      "ticket": "30",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNIT_PASS",
+      "run_ids": [],
+      "blocker": "Kaggle smoke and paired Base comparisons are pending.",
+      "decision": null
+    },
+    {
+      "id": "QPLEX-DuelingQ",
+      "question": "Does separating observation value from action scores improve local decisions?",
+      "kind": "LEARNER",
+      "aliases": [
+        "QPLEX-DuelingQ-H50Self",
+        "QPLEX-DuelingQ-H50Self50",
+        "QPLEX-DuelingQ-H100"
+      ],
+      "parents": [
+        "QPLEX-base"
+      ],
+      "controls": [
+        "QPLEX-base under the same opponent schedule and time budget"
+      ],
+      "change_and_gate": "Mean-center action scores and add a separately learned observation value initialized to Base.",
+      "verification": "Checked shared parameters and RNG, initial logits, greedy ranking, and both output gradients. All bundles passed protected-cell, 81-slot TD and actor reload checks.",
+      "ticket": "30",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNIT_PASS",
+      "run_ids": [],
+      "blocker": "Kaggle smoke and paired Base comparisons are pending.",
+      "decision": null
+    },
+    {
+      "id": "QPLEX-ActionHeads",
+      "question": "Do four state-gated advantage weights improve joint credit assignment?",
+      "kind": "LEARNER",
+      "aliases": [
+        "QPLEX-ActionHeads-H50Self",
+        "QPLEX-ActionHeads-H50Self50",
+        "QPLEX-ActionHeads-H100"
+      ],
+      "parents": [
+        "QPLEX-base"
+      ],
+      "controls": [
+        "QPLEX-base under the same opponent schedule and time budget"
+      ],
+      "change_and_gate": "Combine four positive action-conditioned weights with a state-only softmax gate.",
+      "verification": "Checked initial parity, differentiated gradients, IGM including ties, masks, and slot permutation. All bundles passed protected-cell, 81-slot TD and actor reload checks.",
+      "ticket": "30",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNIT_PASS",
+      "run_ids": [],
+      "blocker": "Kaggle smoke and paired Base comparisons are pending.",
+      "decision": null
+    },
+    {
       "id": "PSRO",
       "question": "What population and response budget permits a fair league comparison?",
       "kind": "OPEN_RESEARCH",
