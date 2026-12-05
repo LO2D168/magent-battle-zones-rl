@@ -81,6 +81,12 @@ Build `VDN-H8-S-PELinear` with `python notebooks/submission/versions/source/VDN-
 
 Build the three ranked QMIX-H8-V2-PE configurations with `python notebooks/submission/versions/source/V2-PE/build.py --protocol H100 --protocol HT50Self --protocol H50Self50`. Each directory under `local/versions/V2-PE/training-configs` contains a notebook and the three paste cells for §§4–6. The variants share §§5–6 and differ only in §4. For the original v28 H8/Random comparison, run the builder without `--protocol` to write the original bundle to `local/versions/V2-PE/kaggle`.
 
+## QPLEX research branch
+
+QPLEX-base reuses the QMIX-H8 local actor and trains it with a pooled, positive action-conditioned advantage mixer. Build the H50Self (50% H8, 30% self-play, 20% Random), H50Self50 (50% H8, 50% self-play), and H100 (100% H8) notebooks and §4–6 paste cells with `python notebooks/submission/versions/source/QPLEX-base/build.py`. Each uses 25 minutes for Easy and 35 minutes for Hard by default. The three sets are written to `local/versions/QPLEX-base/kaggle`. [Base builder](source/QPLEX-base/build.py) · [QPLEX paper](https://arxiv.org/abs/2008.01062)
+
+QPLEX-EMA changes the target update in §6. QPLEX-DuelingQ changes the local Q head, and QPLEX-ActionHeads changes the advantage weight head in §5. Build all nine notebooks and paste-cell sets with `python notebooks/submission/versions/source/QPLEX-base/build_variants.py`. Add `--algorithm QPLEX-EMA --hard-minutes 30 --out local/versions/QPLEX-variants/ema-25-30` to build the three 25/30-minute EMA packages in a separate directory. Compare each descendant to Base with the same opponent schedule and budget. [Variant builder](source/QPLEX-base/build_variants.py) · [CPU verifier](source/QPLEX-base/verify_variants.py)
+
 ## Fixed variants
 
 The Fixed variants descend from VDN-H8-S, VDN-H8-S-PELinear, QMIX-H8, V2-PE and OW-QMIX-H8-V0. The registry links the five designs to their controls and run status. The prototype bundles are recorded by their notebook cell hashes. [Daily notebook and run list](../../daily/2026-12-04-value.ipynb)
