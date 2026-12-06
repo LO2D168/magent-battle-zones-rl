@@ -1980,6 +1980,81 @@
       "source_note": "Use the H100 revision for its builder. The mixed schedules have their own executed Kaggle source in each manifest."
     },
     {
+      "id": "OW-QMIX-H8-EMA",
+      "question": "Does smoothing the OW-QMIX target and centralized critic with lag-matched EMA improve Hard convergence under the wall-clock budget?",
+      "kind": "LEARNER",
+      "aliases": [
+        "OW-QMIX-H8-EMA-HT50Self",
+        "OW-QMIX-H8-EMA-H50Self50",
+        "OW-QMIX-H8-EMA-H100"
+      ],
+      "parents": [
+        "OW-QMIX-H8-V0"
+      ],
+      "controls": [
+        "OW-QMIX-H8-V0 under the same opponent schedule and time budget"
+      ],
+      "change_and_gate": "Replace the periodic target copy in §6 with a lag-matched EMA (tau = 2 / 151) across actor, mixer and centralized critic.",
+      "verification": "Checked exact EMA recurrence and contraction across actor, mixer and critic, unchanged buffers, and frozen FP32 target. All bundles passed protected-cell, 81-slot OW TD and actor reload checks.",
+      "ticket": "30",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNIT_PASS",
+      "run_ids": [],
+      "blocker": "Kaggle smoke and paired fresh 25/35 OW-QMIX-H8-V0 comparisons are pending.",
+      "decision": null,
+      "source": "source/OW-QMIX-H8-V0/build_variants.py"
+    },
+    {
+      "id": "OW-QMIX-H8-DuelingQ",
+      "question": "Does separating crop value from centered action scores in the actor AgentQ improve OW-QMIX decisions?",
+      "kind": "LEARNER",
+      "aliases": [
+        "OW-QMIX-H8-DuelingQ-HT50Self",
+        "OW-QMIX-H8-DuelingQ-H50Self50",
+        "OW-QMIX-H8-DuelingQ-H100"
+      ],
+      "parents": [
+        "OW-QMIX-H8-V0"
+      ],
+      "controls": [
+        "OW-QMIX-H8-V0 under the same opponent schedule and time budget"
+      ],
+      "change_and_gate": "Mean-center actor action scores and add a separately learned crop value initialized to Base while keeping CentralQMixCritic on the original AgentQ.",
+      "verification": "Checked shared parameters and RNG, exact critic parity with Base, initial actor logits, value-shift and permutation rankings, and both head gradients. All bundles passed protected-cell, 81-slot OW TD and actor reload checks.",
+      "ticket": "30",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNIT_PASS",
+      "run_ids": [],
+      "blocker": "Kaggle smoke and paired fresh 25/35 OW-QMIX-H8-V0 comparisons are pending.",
+      "decision": null,
+      "source": "source/OW-QMIX-H8-V0/build_variants.py"
+    },
+    {
+      "id": "OW-QMIX-H8-ContextMixer",
+      "question": "Does live-mean-normalized pre-action context gating on positive QMIX W1 rows improve OW-QMIX credit assignment?",
+      "kind": "LEARNER",
+      "aliases": [
+        "OW-QMIX-H8-ContextMixer-HT50Self",
+        "OW-QMIX-H8-ContextMixer-H50Self50",
+        "OW-QMIX-H8-ContextMixer-H100"
+      ],
+      "parents": [
+        "OW-QMIX-H8-V0"
+      ],
+      "controls": [
+        "OW-QMIX-H8-V0 under the same opponent schedule and time budget"
+      ],
+      "change_and_gate": "Scale positive QMixMixer W1 rows by shared pre-action context gates g_i = 0.5 + sigmoid(z_i) normalized to live-slot mean 1.0, keeping CentralQMixCritic and decentralized greedy argmax intact.",
+      "verification": "Checked g_i=1 initialization parity, gate positivity, live-mean=1 normalization, live monotonicity, NaN-safe dead and all-dead masks, and next-step crop masking. All bundles passed protected-cell, 81-slot OW TD and actor reload checks.",
+      "ticket": "30",
+      "design_status": "SPEC_READY",
+      "evidence_status": "UNIT_PASS",
+      "run_ids": [],
+      "blocker": "Kaggle smoke and paired fresh 25/35 OW-QMIX-H8-V0 comparisons are pending.",
+      "decision": null,
+      "source": "source/OW-QMIX-H8-V0/build_variants.py"
+    },
+    {
       "id": "QPLEX",
       "question": "Does the additional IGM expressivity justify its cost at 81 slots?",
       "kind": "OPEN_RESEARCH",
