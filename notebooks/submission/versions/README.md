@@ -81,10 +81,6 @@ Build `VDN-H8-S-PELinear` with `python notebooks/submission/versions/source/VDN-
 
 Build the three ranked QMIX-H8-V2-PE configurations with `python notebooks/submission/versions/source/V2-PE/build.py --protocol H100 --protocol HT50Self --protocol H50Self50`. Each directory under `local/versions/V2-PE/training-configs` contains a notebook and the three paste cells for §§4–6. The variants share §§5–6 and differ only in §4. For the original v28 H8/Random comparison, run the builder without `--protocol` to write the original bundle to `local/versions/V2-PE/kaggle`.
 
-## Fixed variants
-
-The Fixed variants descend from VDN-H8-S, VDN-H8-S-PELinear, QMIX-H8, V2-PE and OW-QMIX-H8-V0. The registry links the five designs to their controls and run status. The prototype bundles are recorded by their notebook cell hashes. [Daily notebook and run list](../../daily/2026-12-04-value.ipynb)
-
 ## League reproduction
 
 Use `PYTHONPATH=src python scripts/research/value_league/run_league.py --workdir <local-league-directory> --setting <easy-or-hard>` under Linux or WSL. Prepare the local `roster.json`, inference actors, course starter and environment archive before running. The runner checks the pinned inputs. `check_sides.py` uses the same directory for fresh-environment side controls. The tactical inference and CPU benchmark scripts under `scripts/research/value_tactics/` accept local artifacts as CLI arguments. These are development diagnostics.
