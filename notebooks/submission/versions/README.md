@@ -81,6 +81,10 @@ Build `VDN-H8-S-PELinear` with `python notebooks/submission/versions/source/VDN-
 
 Build the three ranked QMIX-H8-V2-PE configurations with `python notebooks/submission/versions/source/V2-PE/build.py --protocol H100 --protocol HT50Self --protocol H50Self50`. Each directory under `local/versions/V2-PE/training-configs` contains a notebook and the three paste cells for §§4–6. The variants share §§5–6 and differ only in §4. For the original v28 H8/Random comparison, run the builder without `--protocol` to write the original bundle to `local/versions/V2-PE/kaggle`.
 
+## OW-QMIX research variants
+
+`OW-QMIX-H8-EMA` replaces the periodic target copy in §6 with a lag-matched EMA (`tau = 2/151`) across actor, mixer and centralized critic. `OW-QMIX-H8-DuelingQ` adds a zero-RNG-parity dueling value/advantage head to the actor `AgentQ` in §5 while keeping `CentralQMixCritic` unchanged. `OW-QMIX-H8-ContextMixer` multiplies positive `QMixMixer` `W1` rows by live-mean-normalized pre-action context gates `g_i = 0.5 + sigmoid(z_i)` in §5 and passes current observations to `online.mix` in §6. Build all twelve 25/35-minute packages (fresh `OW-QMIX-H8-V0` controls plus all three descendants across `HT50Self`, `H50Self50`, and `H100`) to `local/versions/OW-QMIX-variants/kaggle` with `python notebooks/submission/versions/source/OW-QMIX-H8-V0/build_variants.py`. Use `--hard-minutes 30` to generate 25/30-minute packages if needed. [Variant builder](source/OW-QMIX-H8-V0/build_variants.py) · [CPU verifier](source/OW-QMIX-H8-V0/verify_variants.py)
+
 ## QPLEX research branch
 
 QPLEX-base reuses the QMIX-H8 local actor and trains it with a pooled, positive action-conditioned advantage mixer. Build the H50Self (50% H8, 30% self-play, 20% Random), H50Self50 (50% H8, 50% self-play), and H100 (100% H8) notebooks and §4–6 paste cells with `python notebooks/submission/versions/source/QPLEX-base/build.py`. Each uses 25 minutes for Easy and 35 minutes for Hard by default. The three sets are written to `local/versions/QPLEX-base/kaggle`. [Base builder](source/QPLEX-base/build.py) · [QPLEX paper](https://arxiv.org/abs/2008.01062)

@@ -1980,6 +1980,93 @@
       "source_note": "Use the H100 revision for its builder. The mixed schedules have their own executed Kaggle source in each manifest."
     },
     {
+      "id": "OW-QMIX-H8-EMA",
+      "question": "Does smoothing the OW-QMIX target and centralized critic with lag-matched EMA improve Hard convergence under the wall-clock budget?",
+      "kind": "LEARNER",
+      "aliases": [
+        "OW-QMIX-H8-EMA-HT50Self",
+        "OW-QMIX-H8-EMA-H50Self50",
+        "OW-QMIX-H8-EMA-H100"
+      ],
+      "parents": [
+        "OW-QMIX-H8-V0"
+      ],
+      "controls": [
+        "OW-QMIX-H8-V0 under the same opponent schedule and time budget"
+      ],
+      "change_and_gate": "Replace the periodic target copy in §6 with a lag-matched EMA (tau = 2 / 151) across actor, mixer and centralized critic.",
+      "verification": "Checked exact EMA recurrence and contraction across actor, mixer and critic, unchanged buffers, and frozen FP32 target. All bundles passed protected-cell, 81-slot OW TD and actor reload checks. Three completed Kaggle runs match the learner source and use the pinned H8 checksum.",
+      "ticket": "30",
+      "design_status": "SPEC_READY",
+      "evidence_status": "SMOKE_PASS",
+      "run_ids": [
+        "argebmunt-ow-qmix-h8-ema-h100-379056022",
+        "argebmunt-ow-qmix-h8-ema-h50self50-379075892",
+        "argebmunt-ow-qmix-h8-ema-ht50self-379075906"
+      ],
+      "blocker": "Fresh, matched 25/35 OW-QMIX-H8-V0 controls and paired-seed confirmation are pending.",
+      "decision": null,
+      "source": "source/OW-QMIX-H8-V0/build_variants.py"
+    },
+    {
+      "id": "OW-QMIX-H8-DuelingQ",
+      "question": "Does separating crop value from centered action scores in the actor AgentQ improve OW-QMIX decisions?",
+      "kind": "LEARNER",
+      "aliases": [
+        "OW-QMIX-H8-DuelingQ-HT50Self",
+        "OW-QMIX-H8-DuelingQ-H50Self50",
+        "OW-QMIX-H8-DuelingQ-H100"
+      ],
+      "parents": [
+        "OW-QMIX-H8-V0"
+      ],
+      "controls": [
+        "OW-QMIX-H8-V0 under the same opponent schedule and time budget"
+      ],
+      "change_and_gate": "Mean-center actor action scores and add a separately learned crop value initialized to Base while keeping CentralQMixCritic on the original AgentQ.",
+      "verification": "Checked shared parameters and RNG, exact critic parity with Base, initial actor logits, value-shift and permutation rankings, and both head gradients. All bundles passed protected-cell, 81-slot OW TD and actor reload checks. Three completed Kaggle runs match the learner source and use the pinned H8 checksum.",
+      "ticket": "30",
+      "design_status": "SPEC_READY",
+      "evidence_status": "SMOKE_PASS",
+      "run_ids": [
+        "argebmunt-ow-qmix-h8-duelingq-h100-379034628",
+        "argebmunt-ow-qmix-h8-duelingq-h50self50-379034649",
+        "argebmunt-ow-qmix-h8-duelingq-ht50self-379056005"
+      ],
+      "blocker": "Fresh, matched 25/35 OW-QMIX-H8-V0 controls and paired-seed confirmation are pending.",
+      "decision": null,
+      "source": "source/OW-QMIX-H8-V0/build_variants.py"
+    },
+    {
+      "id": "OW-QMIX-H8-ContextMixer",
+      "question": "Does live-mean-normalized pre-action context gating on positive QMIX W1 rows improve OW-QMIX credit assignment?",
+      "kind": "LEARNER",
+      "aliases": [
+        "OW-QMIX-H8-ContextMixer-HT50Self",
+        "OW-QMIX-H8-ContextMixer-H50Self50",
+        "OW-QMIX-H8-ContextMixer-H100"
+      ],
+      "parents": [
+        "OW-QMIX-H8-V0"
+      ],
+      "controls": [
+        "OW-QMIX-H8-V0 under the same opponent schedule and time budget"
+      ],
+      "change_and_gate": "Scale positive QMixMixer W1 rows by shared pre-action context gates g_i = 0.5 + sigmoid(z_i) normalized to live-slot mean 1.0, keeping CentralQMixCritic and decentralized greedy argmax intact.",
+      "verification": "Checked g_i=1 initialization parity, gate positivity, live-mean=1 normalization, live monotonicity, NaN-safe dead and all-dead masks, and next-step crop masking. All bundles passed protected-cell, 81-slot OW TD and actor reload checks. Three completed Kaggle runs match the learner source and use the pinned H8 checksum.",
+      "ticket": "30",
+      "design_status": "SPEC_READY",
+      "evidence_status": "SMOKE_PASS",
+      "run_ids": [
+        "argebmunt-ow-qmix-h8-contextmixer-h100-378862017",
+        "argebmunt-ow-qmix-h8-contextmixer-h50self50-379010575",
+        "argebmunt-ow-qmix-h8-contextmixer-ht50self-379010594"
+      ],
+      "blocker": "Fresh, matched 25/35 OW-QMIX-H8-V0 controls and paired-seed confirmation are pending.",
+      "decision": null,
+      "source": "source/OW-QMIX-H8-V0/build_variants.py"
+    },
+    {
       "id": "QPLEX",
       "question": "Does the additional IGM expressivity justify its cost at 81 slots?",
       "kind": "OPEN_RESEARCH",
@@ -2044,12 +2131,16 @@
         "QPLEX-base under the same opponent schedule and time budget"
       ],
       "change_and_gate": "Replace the periodic target copy with a lag-matched EMA for AgentQ and mixer.",
-      "verification": "Checked the interpolation recurrence, unchanged buffers, and a gradient-free target. All bundles passed protected-cell, 81-slot TD and actor reload checks.",
+      "verification": "Checked the interpolation recurrence, unchanged buffers, and a gradient-free target. All bundles passed protected-cell, 81-slot TD and actor reload checks. Three 25/30 Kaggle runs are complete across the opponent schedules.",
       "ticket": "30",
       "design_status": "SPEC_READY",
-      "evidence_status": "UNIT_PASS",
-      "run_ids": [],
-      "blocker": "Kaggle smoke and paired Base comparisons are pending.",
+      "evidence_status": "SMOKE_PASS",
+      "run_ids": [
+        "20261206-qplex-ema-h100-v66",
+        "20261206-qplex-ema-h50self-v64",
+        "20261206-qplex-ema-h50self50-v69"
+      ],
+      "blocker": "Fresh, matched 25/30 QPLEX-base controls and paired-seed confirmation are pending.",
       "decision": null
     },
     {
@@ -2068,12 +2159,16 @@
         "QPLEX-base under the same opponent schedule and time budget"
       ],
       "change_and_gate": "Mean-center action scores and add a separately learned observation value initialized to Base.",
-      "verification": "Checked shared parameters and RNG, initial logits, greedy ranking, and both output gradients. All bundles passed protected-cell, 81-slot TD and actor reload checks.",
+      "verification": "Checked shared parameters and RNG, initial logits, greedy ranking, and both output gradients. All bundles passed protected-cell, 81-slot TD and actor reload checks. Three completed Kaggle screens use matched 25/35 QPLEX-base controls with one training seed per setting.",
       "ticket": "30",
       "design_status": "SPEC_READY",
-      "evidence_status": "UNIT_PASS",
-      "run_ids": [],
-      "blocker": "Kaggle smoke and paired Base comparisons are pending.",
+      "evidence_status": "SCREENED",
+      "run_ids": [
+        "20261207-qplex-duelingq-h100-v72",
+        "20261207-qplex-duelingq-h50self-v73",
+        "20261207-qplex-duelingq-h50self50-v71"
+      ],
+      "blocker": "Paired-seed confirmation is pending.",
       "decision": null
     },
     {
@@ -2092,12 +2187,16 @@
         "QPLEX-base under the same opponent schedule and time budget"
       ],
       "change_and_gate": "Combine four positive action-conditioned weights with a state-only softmax gate.",
-      "verification": "Checked initial parity, differentiated gradients, IGM including ties, masks, and slot permutation. All bundles passed protected-cell, 81-slot TD and actor reload checks.",
+      "verification": "Checked initial parity, differentiated gradients, IGM including ties, masks, and slot permutation. All bundles passed protected-cell, 81-slot TD and actor reload checks. Three completed Kaggle screens use matched 25/35 QPLEX-base controls with one training seed per setting.",
       "ticket": "30",
       "design_status": "SPEC_READY",
-      "evidence_status": "UNIT_PASS",
-      "run_ids": [],
-      "blocker": "Kaggle smoke and paired Base comparisons are pending.",
+      "evidence_status": "SCREENED",
+      "run_ids": [
+        "20261207-qplex-actionheads-h100-v78",
+        "20261207-qplex-actionheads-h50self-v77",
+        "20261207-qplex-actionheads-h50self50-v76"
+      ],
+      "blocker": "Paired-seed confirmation is pending.",
       "decision": null
     },
     {
