@@ -87,10 +87,6 @@ QPLEX-base reuses the QMIX-H8 local actor and trains it with a pooled, positive 
 
 QPLEX-EMA changes the target update in §6. QPLEX-DuelingQ changes the local Q head, and QPLEX-ActionHeads changes the advantage weight head in §5. Build all nine notebooks and paste-cell sets with `python notebooks/submission/versions/source/QPLEX-base/build_variants.py`. Add `--algorithm QPLEX-EMA --hard-minutes 30 --out local/versions/QPLEX-variants/ema-25-30` to build the three 25/30-minute EMA packages in a separate directory. Compare each descendant to Base with the same opponent schedule and budget. [Variant builder](source/QPLEX-base/build_variants.py) · [CPU verifier](source/QPLEX-base/verify_variants.py)
 
-## Fixed variants
-
-The Fixed variants descend from VDN-H8-S, VDN-H8-S-PELinear, QMIX-H8, V2-PE and OW-QMIX-H8-V0. The registry links the five designs to their controls and run status. The prototype bundles are recorded by their notebook cell hashes. [Daily notebook and run list](../../daily/2026-12-04-value.ipynb)
-
 ## League reproduction
 
 Use `PYTHONPATH=src python scripts/research/value_league/run_league.py --workdir <local-league-directory> --setting <easy-or-hard>` under Linux or WSL. Prepare the local `roster.json`, inference actors, course starter and environment archive before running. The runner checks the pinned inputs. `check_sides.py` uses the same directory for fresh-environment side controls. The tactical inference and CPU benchmark scripts under `scripts/research/value_tactics/` accept local artifacts as CLI arguments. These are development diagnostics.
