@@ -2,6 +2,8 @@
 
 Start with [the owner–Codex workflow](../../../docs/VERSION_WORKFLOW.md). The [registry](registry.json) lists each canonical ID, type, historical aliases, parents, controls, change to test, evidence status, run IDs and ticket key. Use one [edge card](edge-card.md) for each comparison, including separate comparisons in a grouped ticket.
 
+The [Value notebook archive](archive/README.md) indexes the selected submission tree and follow-up source.
+
 ## Work tree and evidence · 4 December 2026
 
 ```text
