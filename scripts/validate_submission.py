@@ -41,6 +41,7 @@ def metrics(row):
 
 
 def validate_a_rows(evidence, family, name):
+    require(evidence.get("training_opponent_mode") != "mixed", "Staff Base is for evaluation only")
     expected = {(train, setting, episodes, opponent, SEED)
                 for train, setting, episodes in MATRIX_A for opponent in ("random", "base")}
     rows = evidence["rows"]

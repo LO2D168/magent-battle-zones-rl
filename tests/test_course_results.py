@@ -29,6 +29,8 @@ class CourseResultsTests(unittest.TestCase):
                                               mean_len=480)))
         data = dict(rows=rows, family="value-based", algorithm="vdn")
         validate_a_rows(data, "value_based", "vdn")
+        with self.assertRaisesRegex(ValueError, "Staff Base is for evaluation only"):
+            validate_a_rows(dict(data, training_opponent_mode="mixed"), "value_based", "vdn")
         with self.assertRaisesRegex(ValueError, "Wrong result file"):
             validate_a_rows(data, "policy_based", "mappo")
         rows[-1].update(status="pending_base_policy", metrics=None)
