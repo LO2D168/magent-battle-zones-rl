@@ -1,0 +1,512 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\emergencystretch=1.5em
+
+\begin{document}
+
+\title{Học Tăng Cường Đa Tác Tử Cho Tác Chiến Lưới 81v81: Đối Chứng Toàn Diện Giữa Nhánh Phân Rã Giá Trị (\texttt{QPLEX-DuelingQ}) và Chính Sách (\texttt{MAPPO/MASPO})}
+
+\author{\IEEEauthorblockN{Báo cáo Tổng hợp Nhóm -- Dự án \texttt{Battle-Zones MARL}}
+\IEEEauthorblockA{\textit{Nhánh Value-Based (\texttt{V4} $\rightarrow$ \texttt{V5a} $\rightarrow$ \texttt{VDN} $\rightarrow$ \texttt{QMIX} $\rightarrow$ \texttt{QPLEX V71}) \& Nhánh Policy-Based (\texttt{MAPPO V0} $\rightarrow$ \texttt{V2.6} $\rightarrow$ \texttt{MASPO V3.0})} \\
+Khung thử nghiệm thống nhất trên Kaggle Tesla~T4 dưới trần 3.600 giây (tạm lược Subtask~B)}}
+
+\maketitle
+
+\begin{abstract}
+Tác chiến đối kháng quy mô lớn 81v81 trong môi trường quan sát cục bộ \texttt{Battle-Zones} đặt ra đồng thời bốn thách thức cốt lõi của Học tăng cường đa tác tử (MARL): không gian hành động tích $21^{81}$, tính phi dừng khi 81 quân cùng đối thủ biến đổi đồng thời, gán công lao chiến thuật (\emph{credit assignment}) và học vẹt địa hình tĩnh dưới giới hạn cứng 3.600 giây huấn luyện từ đầu cho cả hai bản đồ \texttt{Easy} và \texttt{Hard}. Trong báo cáo tổng hợp này, chúng tôi nghiên cứu, giải thích cơ chế và đối chứng có hệ thống hai hướng tiếp cận chủ đạo của mô hình Huấn luyện Tập trung -- Thực thi Phi tập trung (CTDE):
+(1)~\textbf{Nhánh Value-Based} phát triển từ \texttt{VDN V0} ($\text{Score}_B = 7{,}03/100$ trên \texttt{Hard}$\rightarrow$\texttt{Hard}) qua 10 mốc chính thuộc ba họ phân rã giá trị (\texttt{V4}, \texttt{V5a}, \texttt{VDN-H8}, \texttt{VDN-H8-S}, \texttt{QMIX-H8}, \texttt{QMIX-H8-V2-PE}, \texttt{QPLEX}) kết hợp hướng dẫn từ bot chiến thuật \texttt{H8}, chạm đỉnh toàn diện ở \textbf{\texttt{QPLEX-DuelingQ-H50Self50 V71}} với 240/240 trận thắng Subtask~A (\texttt{Hard}$\rightarrow$\texttt{Hard} \textbf{95,18}, \texttt{Easy}$\rightarrow$\texttt{Hard} \textbf{95,15}, \texttt{Easy}$\rightarrow$\texttt{Easy} \textbf{94,89} trong 3.596,6 giây);
+(2)~\textbf{Nhánh Policy-Based} tiến hóa qua 13 phiên bản từ \texttt{MAPPO V0} ($\text{Score}_B = 46{,}56$) nhờ Tensor Invalid Action Masking, Competence Gate, \texttt{Noisy-H8}, Easy Zone-Channel Dropout ($p=0{,}50$), Combat-Only Guard và \textbf{Simple Policy Optimization (\texttt{MASPO V3.0})}, đạt kỷ lục \texttt{Hard}$\rightarrow$\texttt{Hard} \textbf{100,0\% thắng, 100,0\% diệt, 50,74\% tử trận, K/D 1,97, 50,7 bước ($\text{Score}_B = \mathbf{94{,}93}$)} trong chỉ 34,1 phút (2.043,9 giây), cùng đỉnh chuyển giao zero-shot \texttt{Easy}$\rightarrow$\texttt{Hard} \textbf{100,0\% thắng, 38,94\% tử trận, K/D 2,55 ($\text{Score}_B = \mathbf{96{,}03}$)} ở \textbf{\texttt{MAPPO V2.6}}.
+Báo cáo làm rõ bản chất toán học của từng cải tiến, lý giải hiện tượng từ đường cong huấn luyện và nêu các giới hạn thực nghiệm theo lý thuyết MARL và Self-Play.
+\end{abstract}
+
+\begin{IEEEkeywords}
+MARL, CTDE, VDN, QMIX, QPLEX, MAPPO, MASPO (SPO), Self-Play, \texttt{Battle-Zones}.
+\end{IEEEkeywords}
+
+\section{Giới thiệu và Cơ sở Lý thuyết Chung}
+Tác chiến đối kháng nhiều tác tử trên lưới $45\times 45$ (\emph{Many-Agent Reinforcement Learning}) đặt ra một bài toán khó hơn hẳn các trò chơi hai người cổ điển hay MARL quy mô nhỏ (3--10 quân) \cite{zheng2018magent}. Với $N=81$ quân mỗi phe cùng ra quyết định rời rạc trong 21 hành động ở mỗi bước, tổng số tổ hợp hành động toàn đội lên tới $|\mathcal{A}|^{N} = 21^{81} > 10^{107}$. Trong khi đó, mỗi tác tử lúc thực thi chỉ nhìn thấy một cửa sổ cục bộ $13\times 13$ xung quanh vị trí của nó, hoàn toàn mù trước đội hình địch ở phần còn lại của bản đồ. Để thắng được đối thủ có tổ chức như \texttt{Staff Base}, đàn quân 81 tác tử không chỉ cần biết nhắm bắn mục tiêu gần nhất mà phải tự hình thành các hành vi tập thể: dàn hàng tập trung hỏa lực (focus fire), rút lui hoặc đổi chỗ khi thấp máu để giảm tỷ lệ tử trận, chiếm vùng hồi máu gấp đôi (\texttt{2xHeal}) và né vùng cấm hồi máu (\texttt{0xHeal}).
+
+Nếu chỉ huấn luyện độc lập từng tác tử theo kiểu IQL (Independent Q-Learning) hay IPPO (Independent PPO), mỗi quân coi 80 đồng minh còn lại và 81 quân địch là một phần của môi trường. Khi tất cả đồng thời cập nhật trọng số, động lực chuyển trạng thái $P(s'|s,a_i)$ dưới góc nhìn của từng quân mất tính chất Markov (hiện tượng \emph{non-stationarity} -- phi dừng môi trường) \cite{yu2022mappo}. Đồng thời, phần thưởng của trận đánh chủ yếu đến từ sát thương, tiêu diệt hoặc thắng/thua chung cả đội, gây ra bài toán \emph{credit assignment} (khó phân định quân nào tiến công đúng, quân nào chạy sai chỗ).
+
+Mô hình chuẩn để giải bài toán này là \textbf{Huấn luyện Tập trung -- Thực thi Phi tập trung (CTDE)}: lúc huấn luyện, thuật toán được phép nhìn trạng thái toàn cục $s_t$ và thông tin chung của cả đội để ước lượng hàm giá trị hoặc trộn $Q_{\mathrm{tot}}$; nhưng khi suy diễn trên sân đấu thật, mỗi tác tử chỉ dùng quan sát cục bộ $o_t^i$ của riêng mình. Dựa trên nền tảng CTDE, dự án của nhóm triển khai song song hai nhánh lớn đại diện cho hai trường phái MARL kinh điển (Bài giảng 11--12 \cite{rashid2018qmix,yu2022mappo,brown1951fictitious,vinyals2019alphastar}):
+
+\begin{itemize}
+    \item \textbf{Nhánh Phân rã Giá trị (Value-Based, Off-Policy):} Học hàm giá trị hành động toàn đội $Q_{\mathrm{tot}}(s, \boldsymbol{a})$ và áp điều kiện \emph{Individual--Global--Max} (IGM) \cite{sunehag2018vdn,rashid2018qmix,wang2021qplex}:
+    \begin{equation}
+    \begin{aligned}
+    \arg\max_{\boldsymbol{a}} Q_{\mathrm{tot}}(s, \boldsymbol{a}) &= \Big(\arg\max_{a_1} Q_1(o_1, a_1), \dots, \\
+    &\qquad \arg\max_{a_{81}} Q_{81}(o_{81}, a_{81})\Big).
+    \end{aligned}
+    \end{equation}
+    Nhờ IGM, phép tối đa hóa không gian $21^{81}$ lúc thực thi tách thành 81 phép $\arg\max$ độc lập có độ phức tạp $O(81 \times 21)$. Hướng tiếp cận \emph{off-policy} tận dụng được replay buffer để tái sử dụng dữ liệu quý giá và tiếp nhận trực tiếp gợi ý khám phá lẫn ràng buộc biên hành động từ bot chiến thuật \texttt{H8}. Đổi lại, replay buffer dễ bị ``lỗi thời'' khi đối thủ tự chơi thay đổi quá nhanh, đòi hỏi kiểm soát lịch đối thủ và tốc độ cập nhật mục tiêu rất chặt chẽ.
+
+    \item \textbf{Nhánh Chính sách (Policy-Based, On-Policy):} Phân rã trực tiếp phân phối hành động liên hợp thành tích các xác suất cục bộ $\boldsymbol{\pi}(\boldsymbol{a}|\boldsymbol{o}) = \prod_{i=1}^{81} \pi_\theta(a_i|o_i)$ mà không cần giả thuyết đơn điệu như \texttt{VDN/QMIX}. Dữ liệu rollouts luôn tươi mới theo chính sách hiện tại nên ít bị nhiễu ngoại phân phối (OOD) như off-policy. Tuy nhiên, như lý thuyết Bài giảng 11 chỉ ra, khi 81 quân chia sẻ tham số $\theta$ cùng bước gradient, tỷ số xác suất phối hợp $\prod_{i=1}^{81} r_{i,t}$ dễ bùng nổ ngoài vùng tin cậy của \texttt{PPO-Clip}, dẫn tới sập chính sách. Ngoài ra, theo lý thuyết Self-Play (Bài giảng 12), việc tự đấu với chính mình dễ rơi vào bốn bẫy kinh điển: (i) \emph{phi dừng khởi động lạnh}, (ii) \emph{Catastrophic Forgetting \& Cycling} (học cách thắng bản mới nhưng quên cách thắng bản cũ), (iii) \emph{General-Sum Nash} (hai bên thỏa hiệp hòa để giữ thưởng), và (iv) \emph{Strategy Collapse} (co về một lối đánh hẹp).
+\end{itemize}
+
+\section{Phát biểu bài toán và Giao thức Thực nghiệm Chung}
+
+\subsection{Mô hình hóa POSG / Dec-POMDP của \texttt{Battle-Zones}}
+Bài toán đối kháng 81v81 được mô hình hóa dưới dạng Trò chơi Ngẫu nhiên Quan sát Cục bộ (POSG) từ góc độ hai đội, và là Dec-POMDP đồng nhất tham số xét trong nội bộ đội \texttt{Red}:
+\begin{equation}
+\begin{equation}
+\begin{aligned}
+\mathcal{M} = \langle \mathcal{N}, \mathcal{S}, \{\mathcal{A}_i\}_{i\in\mathcal{N}}, P, \\
+\{R_i\}_{i\in\mathcal{N}}, \{\Omega_i\}_{i\in\mathcal{N}}, O, \gamma \rangle,
+\end{aligned}
+\end{equation}
+\end{equation}
+trong đó $\mathcal{N}=\{1,\dots,81\}$ là tập 81 tác tử \texttt{Red} đối đầu với 81 tác tử \texttt{Blue} trên lưới ô vuông $45\times 45$, độ dài tối đa mỗi ván $T_{\max}=500$ bước và hệ số chiết khấu $\gamma = 0{,}99$.
+
+\textbf{Trạng thái toàn cục và Quan sát cục bộ:} Tại thời điểm $t$, trạng thái toàn cục $s_t \in \mathbb{R}^{45\times 45\times 7}$ chỉ được cấp cho mạng trộn giá trị (Value-Based) hoặc Critic trung tâm (Policy-Based) trong pha huấn luyện. Khi suy diễn độc lập, tác tử $i$ chỉ nhận ma trận cục bộ $o_t^i \in \mathbb{R}^{13\times 13\times 7}$ lấy chính tác tử $i$ làm tâm tại tọa độ $(6,6)$ (tầm nhìn bán kính 6 ô theo mỗi chiều). Ý nghĩa 7 kênh đặc trưng của cả $s_t$ và $o_t^i$ gồm:
+\begin{itemize}
+    \item \textbf{Kênh 0:} Mặt nạ vật cản / tường và biên ngoài bản đồ;
+    \item \textbf{Kênh 1 \& 2:} Vị trí đồng minh (\texttt{Red}) và tỷ lệ máu HP còn lại của từng đồng minh trong tầm nhìn;
+    \item \textbf{Kênh 3 \& 4:} Vị trí quân địch (\texttt{Blue}) và tỷ lệ máu HP còn lại của địch;
+    \item \textbf{Kênh 5 \& 6:} Vị trí vùng địa hình đặc biệt -- vùng \texttt{0xHeal} Đỏ (triệt tiêu khả năng hồi máu, kênh 5) và vùng \texttt{2xHeal} Xanh (tăng gấp đôi tốc độ hồi máu, kênh 6).
+\end{itemize}
+
+\textbf{Không gian hành động rời rạc ($|\mathcal{A}_i| = 21$):} Bao gồm 13 hành động di chuyển (\texttt{0..12}, trong đó \texttt{6 = STAY} đứng yên tại chỗ, 4 hướng đi 1 ô, 4 hướng đi chéo hoặc đi 2 ô thẳng) và 8 hành động tấn công (\texttt{13..20}) nhắm vào 8 ô lân cận kề trực tiếp quanh tác tử. Với tác tử đã tử trận ($m_i=0$), hành động không còn hiệu lực.
+
+\textbf{Bản đồ \texttt{Easy} vs.\ \texttt{Hard}:} Trên bản đồ \texttt{Easy}, các vùng \texttt{2xHeal} và \texttt{0xHeal} nằm ở tọa độ cố định giữa các ván. Ngược lại, trên bản đồ \texttt{Hard}, vị trí các vùng địa hình này được sinh ngẫu nhiên ở mỗi ván đấu. Sự khác biệt này tạo ra bài kiểm tra \emph{chuyển giao địa hình}: nếu mạng nơ-ron học vẹt tọa độ vùng hồi máu trên \texttt{Easy}, hiệu năng sẽ sụt giảm mạnh khi đưa sang đánh trực tiếp trên \texttt{Hard}.
+
+\subsection{Giao thức Subtask A, Hợp đồng Đánh giá và Thước đo \texttt{Score\_B}}
+Để đảm bảo công bằng tuyệt đối khi đối chứng giữa hai nhánh và giữa các thành viên, toàn bộ thực nghiệm tuân thủ bộ ràng buộc cứng sau:
+\begin{enumerate}
+    \item \textbf{Phần cứng và Ngân sách thời gian:} Mọi bản chạy chính thức đều huấn luyện trên Kaggle NVIDIA Tesla~T4 (PyTorch \texttt{2.11.0+cu130}, thư viện môi trường \texttt{battle\_zones 1.0.0}) dưới \textbf{một ngân sách 3.600 giây (60 phút) duy nhất} để train \emph{từ đầu} (không kế thừa trọng số từ bản chạy khác) cho cả hai mô hình \texttt{Easy} và \texttt{Hard} theo cặp seed \texttt{123} (\texttt{Easy}) và \texttt{456} (\texttt{Hard}).
+    \item \textbf{Tính độc lập của đối thủ chuẩn:} Checkpoint chuẩn của giảng viên \texttt{Staff Base} (\texttt{base\_policy\_hard.pt}) \emph{tuyệt đối không được dùng trong huấn luyện} (không dùng làm đối thủ luyện tập, không dùng khởi tạo trọng số hay sinh mẫu bắt chước), chỉ xuất hiện duy nhất ở bước đánh giá cuối cùng.
+    \item \textbf{6 dòng đánh giá Subtask A (240 trận/run):} Mỗi lần chạy xuất ra hai mô hình \texttt{easy.pt} và \texttt{hard.pt}, được chấm trên 3 cặp bản đồ: \texttt{Easy}$\rightarrow$\texttt{Easy} (20 trận, seed \texttt{20261216--20261235}), \texttt{Hard}$\rightarrow$\texttt{Hard} (50 trận, seed \texttt{20261216--20261265}) và \texttt{Easy}$\rightarrow$\texttt{Hard} -- đánh giá khả năng tổng quát hóa zero-shot của mô hình chỉ học trên \texttt{Easy} khi đưa sang \texttt{Hard} (50 trận, seed \texttt{20261216--20261265}). Mỗi cặp đều đấu đủ hai đối thủ là \texttt{Random} (120 trận) và \texttt{Staff Base} (120 trận).
+\end{enumerate}
+
+Để quy đổi nhất quán giữa hai nhánh (trong repo, nhánh Value thường báo cáo thang \texttt{/100} trong khi nhánh Policy ban đầu xuất thang \texttt{/1{,}0}), báo cáo này chuẩn hóa toàn bộ điểm số về thang \textbf{\texttt{Score\_B /100}} đúng theo công thức chuẩn trong \texttt{src/battle\_rl/evaluation.py}:
+\begin{equation}
+\begin{aligned}
+\text{Score}_B &= 80\cdot\big(\mathrm{win} + 0{,}5\cdot\mathrm{draw}\big) \\
+&\quad + 0{,}1\cdot\big(\mathrm{kill\_pct} - \mathrm{death\_pct} + 100\big),
+\end{aligned}
+\end{equation}
+trong đó $\mathrm{win}, \mathrm{draw} \in [0,1]$ là tỷ lệ thắng và hòa, còn $\mathrm{kill\_pct}, \mathrm{death\_pct} \in [0,100]$ là phần trăm quân địch bị tiêu diệt và phần trăm quân ta bị mất. Công thức này cho thấy: tỷ lệ thắng chiếm tối đa 80 điểm (quyết định thứ hạng chính), còn hiệu số tiêu diệt -- bảo toàn lực lượng ($\mathrm{kill\_pct} - \mathrm{death\_pct}$) chiếm tối đa 20 điểm (từ $0$ đến $20$), đóng vai trò phân định khi hai mô hình cùng đạt 100\% thắng. Ở Bảng~\ref{tab:unified_a}, chúng tôi kèm thêm khoảng tin cậy nhị thức Wilson 95\% cho tỷ lệ thắng trước \texttt{Staff Base} để phản ánh độ bất định thống kê trên cỡ mẫu $n=20$ và $n=50$.
+
+\subsection{Bot Chiến thuật Nội bộ \texttt{H8} và Vai trò trong Hai Nhánh}
+Cả hai nhánh trong dự án đều sử dụng chung một bot luật tự xây dựng của nhóm mang tên \textbf{\texttt{H8}} (\texttt{opponents/heuristic/heuristic\_bot.py}, 294 dòng NumPy), được đóng gói sang TorchScript thuần CPU (\texttt{heuristic\_policy.pt}, SHA-256 kiểm chứng \texttt{f0a72798...}) qua \texttt{export\_heuristic.py} để tránh overhead đồng bộ GPU khi tạo mẫu. Để đảm bảo tuân thủ tuyệt đối quy định học phần:
+(i)~\texttt{H8} là tài sản chiến thuật tự lập trình của nhóm, \emph{hoàn toàn độc lập} với \texttt{Staff Base};
+(ii)~\texttt{H8} chỉ đọc quan sát cục bộ $(13,13,7)$ của từng quân (không nhìn trạng thái toàn cục $45\times 45$); và
+(iii)~\texttt{H8} chỉ phục vụ quá trình huấn luyện trên môi trường Kaggle, \textbf{không xuất hiện} trong các tệp \texttt{.pt} nộp kiểm thử Subtask~A hay B.
+
+Về mặt chiến thuật, \texttt{H8} chấm điểm đồng thời cả 21 hành động thông qua bốn cơ chế chính:
+\begin{enumerate}
+    \item \textbf{Ưu tiên Tấn công \& Nhắm kết liễu theo Nhị thức:} Khi có địch kề cạnh, \texttt{H8} luôn ưu tiên đánh hơn di chuyển ($\ge w_{\mathrm{hit}}=1{,}34$), tra bảng xác suất nhị thức tính trước $\mathrm{Bin}(s, 0{,}5)$ để ước lượng khả năng kết liễu mục tiêu dựa trên HP còn lại và số đồng minh $s$ đứng áp sát.
+    \item \textbf{Phân bổ Hỏa lực Phi tập trung không Giao tiếp (\texttt{\_allocate\_hits}):} Chỉ trên cửa sổ $7\times 7$ quanh mình, từng quân tự mô phỏng lại thứ tự ra quyết định của các đồng minh lân cận theo quy tắc chuẩn tắc đồng thuận (ưu tiên quân ít lựa chọn hơn hoặc có chỉ số ô lưới nhỏ hơn), khấu trừ lượng máu dự kiến đối thủ mất trước khi tự chọn mục tiêu còn lại (+3,4 điểm phân bổ). Cơ chế này giúp tập trung hỏa lực hiệu quả mà tránh lãng phí đòn đánh (\emph{overkill}).
+    \item \textbf{Di chuyển Cân bằng Lực lượng \& Bảng Rủi ro (\texttt{\_RISK}):} Khi chưa có địch kề cạnh, \texttt{H8} tính cân bằng sức mạnh cục bộ quanh vùng nhìn bán kính 6 ô, tra bảng tích chập xác suất bị tập kích từ vòng kề $\mathrm{Bin}(n_{\mathrm{near}}, 0{,}5)$ và vòng ngoài $\mathrm{Bin}(n_{\mathrm{ring}}, 0{,}25)$, kết hợp trọng số chống chen chúc và tiến về địch (hoặc quét phải khi chưa thấy địch).
+    \item \textbf{Hồi máu Chiến thuật (\texttt{\_recovery}) \& Cầu phương Phá hòa:} Quân yếu máu ($\text{HP}<0{,}8$) trong thế an toàn tìm ô hồi máu không vướng tường hay vùng \texttt{0xHeal} (ưu tiên \texttt{2xHeal} nhanh gấp đôi). Khi xuất sang TorchScript, phép cộng nhiễu đều phá hòa $10^{-5}$ được thay bằng tích phân cầu phương \textbf{Gauss--Legendre 11 điểm} để xuất phân phối log-xác suất chính xác.
+\end{enumerate}
+
+Dù dùng chung một bộ luật nền, hai nhánh khai thác \texttt{H8} theo hai triết lý trái ngược nhau (Bảng~\ref{tab:h8_roles}): nhánh Value-Based nhúng sâu tri thức \texttt{H8} vào cả thu mẫu lẫn hàm loss, còn nhánh Policy-Based chỉ giữ \texttt{H8} ở vai trò ``quân xanh'' tạo áp lực sau Competence Gate. *(Mã nguồn chi tiết và công thức từng dòng của \texttt{H8} được giải thích riêng trong tài liệu hỗ trợ kỹ thuật đi kèm.)*
+
+\begin{table}[t]
+\centering
+\caption{Đối chiếu Cách Khai thác Bot \texttt{H8} Giữa Hai Nhánh}
+\label{tab:h8_roles}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lll}
+\toprule
+\textbf{Vai trò của \texttt{H8}} & \textbf{Value-Based (\texttt{V71})} & \textbf{Policy-Based (\texttt{V2.6 / V3.0})} \\
+\midrule
+Đối thủ lúc huấn luyện & 50\% đầu pha (\texttt{H50Self50}) & 30\% sau Gate (\texttt{Noisy-H8}, $\epsilon: 0{,}30\to 0{,}15$) \\
+Hướng dẫn khám phá $\epsilon$ & Dùng phân phối ưu tiên $\mathcal{H}_i$ (70\%) & \textbf{Không dùng} (tự khám phá theo Entropy) \\
+Ràng buộc hàm mất mát & Loss biên theo tập $L_{\mathrm{H8}}$ ($0{,}5$) & \textbf{Không dùng} (thuần \texttt{L\textsuperscript{CLIP} / L\textsuperscript{SPO}}) \\
+Lúc chấm điểm \texttt{.pt} & Tháo bỏ hoàn toàn & Tháo bỏ hoàn toàn \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Nhánh Value-Based: Từ \texttt{V4/V5a} qua Ba Họ Phân rã Giá trị đến \texttt{QPLEX-DuelingQ V71}}
+Xuất phát từ \texttt{VDN V0} của starter kit (chỉ đấu với \texttt{Random}, đạt $\text{Score}_B = 8{,}52$ trên \texttt{E}$\rightarrow$\texttt{E} và $7{,}03$ trên \texttt{H}$\rightarrow$\texttt{H}, thắng 0\% trước \texttt{Staff Base}), nhánh Value-Based giải bài toán khởi động lạnh và phân rã $21^{81}$ bằng hai trụ cột: (i) thiết kế mạng Q hành động giàu thông tin chiến thuật \texttt{Q23} kết hợp hướng dẫn từ bot luật \texttt{H8}, và (ii) tiến hóa có hệ thống hàm trộn giá trị $Q_{\mathrm{tot}}$ qua 10 mốc chính thức (\texttt{01-V4} $\to$ \texttt{10-QPLEX-DuelingQ-v71}). Cần nhấn mạnh rằng mọi đối thủ cơ sở của khóa học (\texttt{Staff Base}) đều bị loại khỏi huấn luyện; toàn bộ hướng dẫn chỉ dùng bot nội bộ \texttt{H8} tự viết của nhóm.
+
+\subsection{Mạng \texttt{AgentQ (Q23)}, Ba vai trò của \texttt{H8} và Tối ưu Thông lượng Replay}
+Bắt đầu từ tiền thân \texttt{IQL-0-F} (một mạng CNN nhỏ $7\to 16\to 32$ kèm 10 đặc trưng cục bộ), nhóm mở rộng thành kiến trúc hướng hành động \textbf{\texttt{Q23}} (dùng từ \texttt{V4/V5a} đến \texttt{V71}). Thay vì bắt đầu ra 21 giá trị Q một cách mù mờ từ ảnh thô, \texttt{Q23} trích vector đặc trưng CNN 32 chiều cho trạng thái cục bộ và ghép với \textbf{23 đặc trưng hình học--chiến thuật tính cho từng ô đích của 21 hành động}: khoảng cách tới địch gần nhất, trạng thái vùng \texttt{2xHeal}/\texttt{0xHeal}, độ tiếp xúc địch, hỗ trợ từ đồng minh lân cận, hướng rút lui an toàn và thế bất lợi HP địch--ta có trọng số khoảng cách $r = \max(0, E-F)/(0{,}1+E+F)$ cùng độ biến thiên $\Delta r$ sau bước đi. Cặp vector 55 chiều đi qua MLP $55\to 32$ chia sẻ cho hai đầu:
+\begin{itemize}
+    \item Đầu hiệu chỉnh giá trị $Q_i(o_i, a)$ (khởi tạo 0 để ban đầu bám sát tiên nghiệm chiến thuật ổn định rồi mới tinh chỉnh);
+    \item Đầu phụ dự đoán rủi ro (\texttt{risk\_loss\_weight = 0,2}) nhằm giúp lớp ẩn 32 chiều phân biệt tốt các nước đi dễ bị tập kích.
+\end{itemize}
+
+Bot chiến thuật nội bộ \textbf{\texttt{H8}} (chạy trên CPU trong lúc thu mẫu) đóng ba vai trò tách biệt hoàn toàn khỏi tập kiểm thử:
+\begin{enumerate}
+    \item \emph{Đối thủ cấu trúc trong tập luyện:} Giúp mạng Q gặp phải chiến thuật tấn công có tổ chức thay vì chỉ farm quân \texttt{Random} đứng im.
+    \item \emph{Khám phá thích nghi (Adaptive $\epsilon$-greedy):} Thay vì giảm $\epsilon$ tuyến tính mù quáng, tác tử dùng độ bất lợi HP cục bộ $r$ và biên độ tự tin $g = Q_{(1)} - Q_{(2)}$ (khoảng cách giữa hai hành động tốt nhất, $u = e^{-g/0{,}25}$, $d = 2^{-t/1000}$) để quyết định xác suất khám phá:
+    \begin{equation}
+    \epsilon_i = 0{,}08 + 0{,}92\big[d + (1-d)(0{,}12\,u + 0{,}18\,r)\big].
+    \end{equation}
+    Khi $t$ nhỏ, $d$ lớn giúp khám phá rộng; khi về sau, chỉ những quân ở thế bất lợi ($r$ lớn) hoặc đang lưỡng lự giữa hai nước ($g$ nhỏ $\Rightarrow u$ lớn) mới giữ $\epsilon_i$ cao. Trong pha khám phá, 70\% xác suất phân bổ theo phân phối ưu tiên tập hành động tốt $\mathcal{H}_i$ của \texttt{H8} (trộn theo Softmax của $Q$) và 30\% chia đều cho 21 nước (sàn tối thiểu $\ge 1{,}43\%$/nước).
+    \item \emph{Ràng buộc biên theo tập (\texttt{V5a+} H8 Set-Margin Loss) \cite{hester2018dqfd}:} Nếu bắt chước cứng (cross-entropy ép chọn đúng 1 nước của \texttt{H8}), mạng Q sẽ bị trần bởi sức mạnh của bot \texttt{H8}. Do đó, từ \texttt{V5a+} trở đi, hàm loss bổ sung hệ số $0{,}5$ cho loss biên theo tập (lề $m=0{,}2$):
+    \begin{equation}
+    \begin{aligned}
+    L_{\mathrm{H8},i} &= t_i \max\!\Big(0,\; m + \max_{a\notin \mathcal{H}_i} Q_i(o_i,a) \\
+    &\qquad\qquad\qquad - \max_{a\in \mathcal{H}_i} Q_i(o_i,a)\Big).
+    \end{aligned}
+    \end{equation}
+    Công thức này chỉ phạt khi nước \emph{ngoài} tập $\mathcal{H}_i$ vượt qua mọi nước \emph{trong} $\mathcal{H}_i$ (kèm lề $m=0{,}2$), cho phép mạng tự do chọn và vượt lên trong số các nước hợp lý của \texttt{H8}, đồng thời triệt tiêu hẳn các nước tự sát.
+\end{enumerate}
+
+Về mặt kỹ thuật chạy trên Kaggle T4 trong trần 3.600s, nhóm áp dụng Double DQN \cite{vanhasselt2016ddqn} với \emph{team replay buffer} lưu trữ trọn vẹn mẫu 81 quân mỗi bước đội: dung lượng \texttt{512} bước đội, \texttt{batch = 4}, \texttt{warmup = 64}, tối ưu Adam \texttt{lr = 2e-4}, cập nhật sau mỗi 4 bước môi trường, đồng bộ mạng đích mỗi 150 lần cập nhật; lưu trữ buffer dạng FP16 để tiết kiệm băng thông bộ nhớ và tính TD bằng FP32 với Smooth~L1 loss để ổn định số học. Khi xuất checkpoint \texttt{.pt}, actor gán logit \texttt{25} cho nước greedy và \texttt{0} cho các nước còn lại nhằm giảm tối đa nhiễu lấy mẫu ngẫu nhiên ở bộ chấm.
+
+\subsection{Tiến hóa Kiến trúc Trộn Giá trị: \texttt{V4/V5a} $\rightarrow$ \texttt{VDN} $\rightarrow$ \texttt{QMIX-PE} $\rightarrow$ \texttt{QPLEX V71}}
+Nếu \texttt{01-V4 v8} giữ gợi ý khám phá từ \texttt{H8} nhưng tính TD cá nhân rời rạc (trước cả đặc trưng \texttt{Q23} và loss biên) thì điểm \texttt{Hard}$\rightarrow$\texttt{Hard} chỉ đạt \texttt{24,26} (tử trận \texttt{62,89\%}, kéo hết 500 bước) vì mỗi quân tự tối đa hóa lợi ích riêng dẫn tới vỡ đội hình. Bước kế tiếp \texttt{02-V5a} đưa vào bộ đặc trưng \texttt{Q23}, đầu phụ dự đoán rủi ro (\texttt{0,2}) và hàm mất mát biên theo tập $L_{\mathrm{H8}}$ (\texttt{0,5}, lề \texttt{0,2}). Bước nhảy quyết định chỉ xảy ra khi nhóm chuyển sang học TD toàn đội và lần lượt nâng cấp kiến trúc $Q_{\mathrm{tot}}$:
+
+\begin{enumerate}
+    \item \textbf{Họ \texttt{VDN-H8} (\texttt{03-v11}) \& \texttt{VDN-H8-S} (\texttt{04-v34}) \cite{sunehag2018vdn}:} \texttt{VDN-H8 v11} giữ trọn \texttt{Q23}, đầu risk và $L_{\mathrm{H8}}$ của \texttt{V5a}, chỉ đổi mục tiêu sang TD đội ($Q_{\mathrm{tot}} = \frac{1}{81}\sum_i m_i Q_i$, phần thưởng $r_{\mathrm{team}} = \frac{1}{81}\sum_i r_i$). Chỉ một thay đổi về phân bổ công lao tập thể này lập tức kéo \texttt{Hard}$\rightarrow$\texttt{Hard} từ \texttt{24,26} (\texttt{V4 v8}) vọt lên \textbf{93,98} ($+69{,}7$ điểm)! Kế đó, \textbf{\texttt{VDN-H8-S v34}} (dưới lịch đối thủ chuẩn \texttt{H50Self50}: 50\% \texttt{H8} + 50\% self-play trực tiếp) cộng thêm giá trị nền toàn cục $b(s, c)$ (khởi tạo 0, trích xuất bằng CNN trên $s_t \in \mathbb{R}^{45\times 45\times 7}$, thời gian còn lại và chênh lệch quân số $c$):
+    \begin{equation}
+    Q_{\mathrm{tot}}^{\mathrm{VDN-S}}(s, \boldsymbol{a}) = b(s, c) + \frac{1}{81}\sum_{i=1}^{81} m_i Q_i(o_i, a_i).
+    \end{equation}
+    Thành phần $b(s,c)$ đóng vai trò như một hàm giá trị trạng thái toàn cục $V(s)$ tách biệt khỏi hành động cá nhân: khi đội chiếm ưu thế địa hình hay quân số, $b(s,c)$ hấp thụ phần thưởng thắng/lớn thay vì gán oan lên $Q_i$, giúp \texttt{v34} nâng rõ rệt \texttt{E}$\rightarrow$\texttt{E} lên \textbf{94,56} (giảm tỷ lệ mất quân trên Easy từ 65,12\% xuống \textbf{54,38\%}) và \texttt{E}$\rightarrow$\texttt{H} lên \textbf{94,57}.
+
+    \item \textbf{Họ \texttt{QMIX-H8} (\texttt{05-v35}) \& \texttt{QMIX-H8-V2-PE} (\texttt{06-v49}) \cite{rashid2018qmix}:} Phép cộng tuyến tính của \texttt{VDN} coi đóng góp của mọi quân bằng nhau ở mọi trạng thái. \texttt{QMIX-H8 v35} thay phép cộng bằng mạng trộn phi tuyến hai lớp với trọng số dương $W_1, W_2 \ge 0$ sinh từ hypernetwork đọc $(s,c)$ qua hàm \texttt{softplus} (bảo đảm tính đơn điệu $\partial Q_{\mathrm{tot}} / \partial Q_i \ge 0$ để thỏa IGM), giúp chuyển giao \texttt{E}$\rightarrow$\texttt{H} tăng lên \textbf{94,83} (chỉ \texttt{51,48\%} tử trận). Tiếp tục cải tiến trên cùng lịch \texttt{H50Self50}, \textbf{\texttt{QMIX-H8-V2-PE v49}} nâng cấp hypernetwork tạo hàng $W_{1,i}$ theo cấu trúc \emph{bất biến hoán vị} (\emph{Permutation-Equivariant}) của \texttt{Deep Sets} \cite{zaheer2017deepsets}, điều kiện hóa trọng số trộn riêng theo quan sát/slot của từng quân thay vì trộn mù qua vector trạng thái gộp. Kết quả \texttt{v49} bật tăng toàn diện trên cả 3 dòng so với \texttt{v35}: \texttt{E}$\rightarrow$\texttt{E} đạt \textbf{94,89}, \texttt{H}$\rightarrow$\texttt{H} đạt \textbf{95,07} (mất quân giảm từ \texttt{60,94\%} xuống chỉ còn \textbf{49,26\%}, K/D \textbf{2,03}), còn \texttt{E}$\rightarrow$\texttt{H} đạt \textbf{94,76}.
+
+    \item \textbf{Họ \texttt{QPLEX} (\texttt{07-base-v59}, \texttt{08-EMA-v69}, \texttt{09-ActionHeads-v76}) \& Bản chốt \texttt{10-DuelingQ-v71} \cite{wang2021qplex,wang2016dueling}:} Để vượt rào cản biểu diễn đơn điệu của \texttt{QMIX} trong các tình huống cần quân phối hợp phi đơn điệu, \texttt{QPLEX} áp dụng phân rã lợi thế song công (\emph{Duplex Dueling}) lọc qua mặt nạ quân sống $m_i$:
+    \begin{equation}
+    \begin{aligned}
+    Q_{\mathrm{tot}} &= b(s,c) + \frac{1}{81}\sum_i m_i V_i \\
+    &\quad + \frac{1}{81}\sum_i m_i \lambda_i(s,c,\boldsymbol{a})\, A_i, \\
+    V_i &= \max_{a_i} Q_i(o_i, a_i), \\
+    A_i &= Q_i(o_i, a_i) - V_i \le 0,
+    \end{aligned}
+    \end{equation}
+    với trọng số tầm quan trọng $\lambda_i = \mathrm{softplus}(z_i) + 10^{-4} > 0$ phụ thuộc vào bối cảnh $(s,c)$, embedding hành động bản thân và trung bình embedding hành động toàn đội (giữ đối xứng hoán vị giữa các quân). Vì $A_i \le 0$ với mọi $a_i$ và bằng $0$ duy nhất tại $a_i^* = \arg\max_{a_i} Q_i$, trong khi $\lambda_i > 0$, tổng $\sum_i m_i \lambda_i A_i$ luôn $\le 0$ và đạt cực đại $0$ \emph{khi và chỉ khi} mọi tác tử đều chọn hành động greedy cục bộ. Nhờ vậy, \texttt{QPLEX} đạt lớp hàm IGM tổng quát hoàn toàn thay vì bị bó vào đơn điệu như \texttt{QMIX}.
+
+    Mở đầu bằng \texttt{07-QPLEX-base v59} đạt sự cân bằng rất cao trên cả 3 dòng (\texttt{94,94 / 94,94 / 95,03}), nhóm thử nghiệm ba nhánh tinh chỉnh trực tiếp trên nền \texttt{v59}:
+    \begin{itemize}
+        \item \emph{\texttt{08-QPLEX-EMA v69}:} Thay sao chép cứng mạng đích 150 bước bằng Polyak EMA ($\tau = 2/151$, tương đương trễ trung bình 74,5 bước) giúp ổn định mục tiêu TD trên \texttt{Hard} (\textbf{95,12}, tử trận \texttt{48,27\%} ở 30p Hard) nhưng kém ổn định trên \texttt{Easy} và chuyển giao (\texttt{93,77 / 93,52}).
+        \item \emph{\texttt{09-QPLEX-ActionHeads v76}:} Thay đầu đơn $\lambda_i$ bằng 4 đầu trọng số dương phụ thuộc hành động ghép qua cổng Softmax từ trạng thái. Cấu trúc mixer đa đầu giúp đánh nhanh ở \texttt{Hard} (\texttt{94,97}, chỉ \texttt{55,5} bước) nhưng làm tăng chi phí học mixer nên điểm \texttt{Easy} tụt xuống \texttt{92,75} (chết \texttt{71,98\%}).
+        \item \emph{\textbf{\texttt{10-QPLEX-DuelingQ V71}} (Bản chốt Value-Based) \cite{wang2016dueling,lillicrap2016ddpg}:} Thay vì phình to mixer như \texttt{v76}, \texttt{V71} tách ngay đầu ra mạng Q cục bộ \texttt{AgentQ} thành giá trị trạng thái và lợi thế chuẩn hóa trung bình:
+        \begin{equation}
+        \begin{aligned}
+        Q_i(o_i, a) &= V_i^{\mathrm{actor}}(o_i) + u_i(o_i, a) \\
+        &\quad - \frac{1}{21}\sum_{a'=0}^{20} u_i(o_i, a').
+        \end{aligned}
+        \end{equation}
+        Chỉ tốn thêm đúng \textbf{129 tham số}, cách tách này phân biệt rõ ``ô đứng hiện tại đang lời hay lỗ'' ($V_i^{\mathrm{actor}}$) khỏi ``nước đi nào hơn nước đi nào'' ($u_i$). Trên 50 trận \texttt{Hard}, \texttt{V71} giảm được thêm 95 lượt quân tử trận so với \texttt{v59}, đạt toàn thắng \textbf{240/240 trận Subtask~A} với đỉnh \textbf{95,18} (\texttt{H}$\rightarrow$\texttt{H}, \texttt{47,68\%} tử trận, K/D \textbf{2,09}) và \textbf{95,15} (\texttt{E}$\rightarrow$\texttt{H}, \texttt{48,42\%} tử trận, K/D \textbf{2,06}).
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Tổng kết 10 Mốc Tiến hóa của Nhánh Value-Based}
+Bảng~\ref{tab:value_evo} tổng hợp chuẩn đối chứng từ \texttt{VDN V0} và đầy đủ 10 phiên bản tiêu biểu (\texttt{01-V4} $\to$ \texttt{10-QPLEX-DuelingQ-v71}), cho thấy rõ ba bước nhảy định lượng: (i) ghép TD đội vào \texttt{Q23 + H8} giúp bứt từ \texttt{24,26} lên \texttt{93,98}; (ii) chuẩn hóa lịch đối thủ \texttt{H50Self50} kết hợp \texttt{V2-PE} trên \texttt{QMIX} đẩy vượt mốc \texttt{95,07}; và (iii) phân rã \texttt{QPLEX} + đầu \texttt{DuelingQ V71} tối ưu đồng thời cả \texttt{Hard}$\rightarrow$\texttt{Hard} (\textbf{95,18}) lẫn chuyển giao \texttt{Easy}$\rightarrow$\texttt{Hard} (\textbf{95,15}).
+
+\begin{table*}[t]
+\centering
+\caption{Tóm tắt 10 Mốc Tiến hóa Chính của Nhánh Value-Based trước \texttt{Staff Base} (Kaggle Tesla T4, thang \texttt{Score\_B /100})}
+\label{tab:value_evo}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrcccl}
+\toprule
+\textbf{Mốc / Phiên bản} & \textbf{Tg (Ngân sách)} & \textbf{Lịch đối thủ} & \textbf{E$\rightarrow$E} & \textbf{H$\rightarrow$H (Death\%)} & \textbf{E$\rightarrow$H} & \textbf{Thành phần / Thay đổi chính} \\
+\midrule
+\texttt{VDN V0} (Starter) & 55,0p (25/30) & Random-only & 8,52 & 7,03 (31,0\%) & 18,61 & Baseline khóa học; không thắng được Staff trên E/H \\
+\texttt{01-V4} (\texttt{v8}) & 54,9p (25/30) & H8 / Rand / Snap & 17,51 & 24,26 (62,9\%) & 19,88 & Individual DDQN + gợi ý H8, chưa có Q23, TD đội và margin \\
+\texttt{02-V5a} (\texttt{V5a-Q23}) & \textit{Thiết kế} & H8 / Rand / Snap & -- & -- & -- & Mốc kiến trúc trung gian: + \texttt{Q23} + đầu risk ($0{,}2$) + margin $L_{\mathrm{H8}}$ ($0{,}5$) \\
+\texttt{03-VDN-H8-v11} & 54,9p (25/30) & H8 / Rand / Snap & 93,49 & 93,98 (60,2\%) & 93,54 & Chuyển TD đội ($/81$) + \texttt{Q23} + risk + margin $L_{\mathrm{H8}}$ \\
+\texttt{04-VDN-H8-S-v34} & 54,9p (25/30) & \texttt{H50Self50} & 94,56 & 93,93 (60,7\%) & 94,57 & + Giá trị nền toàn cục $b(s,c)$ chuẩn hóa trên \texttt{H50Self50} \\
+\texttt{05-QMIX-H8-v35} & 54,9p (25/30) & \texttt{H50Self50} & 94,41 & 93,87 (60,9\%) & 94,83 & Thay tổng \texttt{VDN} bằng Mixer đơn điệu \texttt{softplus} ($W_1, W_2$) \\
+\texttt{06-QMIX-H8-V2-PE-v49} & 54,9p (25/30) & \texttt{H50Self50} & 94,89 & \textbf{95,07 (49,3\%)} & 94,76 & Hypernetwork bất biến hoán vị (\texttt{Deep Sets}) cho từng hàng $W_{1,i}$ \\
+\texttt{07-QPLEX-base-v59} & 59,9p (25/35) & \texttt{H50Self50} & \textbf{94,94} & 94,94 (50,0\%) & 95,03 & Trộn advantage $\lambda_i A_i$ thỏa IGM đầy đủ; cân bằng cả 3 hàng \\
+\texttt{08-QPLEX-EMA-v69} & 54,9p (25/30) & \texttt{H50Self50} & 93,77 & \textbf{95,12 (48,3\%)} & 93,52 & Thay hard sync 150 bằng cập nhật mềm target EMA ($\tau=2/151$) \\
+\texttt{09-QPLEX-ActionHeads-v76} & 59,9p (25/35) & \texttt{H50Self50} & 92,75 & 94,97 (50,3\%) & 93,42 & Mixer dùng 4 đầu $\lambda_i$ theo hành động + cổng Softmax trạng thái \\
+\textbf{\texttt{10-QPLEX-DuelingQ-v71}} & 59,9p (25/35) & \texttt{H50Self50} & 94,89 & \textbf{95,18 (47,7\%)} & \textbf{95,15} & \textbf{Bản chốt Value}: tách đầu $V_i^{\mathrm{actor}}$ cục bộ (\texttt{+129} params) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\section{Nhánh Policy-Based: 5 Khối CTDE và Tiến hóa đến \texttt{MASPO V3.0}}
+Trái ngược với hướng trích xuất 23 đặc trưng địa hình--chiến thuật và gắn bot \texttt{H8} vào bước khám phá của nhánh Value-Based, nhánh Policy-Based đặt mục tiêu học chính sách phi tập trung \emph{thuần túy từ ảnh cục bộ}, không gọi \texttt{H8} cho tác tử lúc tập và chỉ cần hơn một nửa ngân sách thời gian cho phép (34,0--34,1 phút). Toàn bộ kiến trúc hoàn chỉnh ở \texttt{MAPPO V2.6} và \texttt{MASPO V3.0} cấu thành từ \textbf{5 khối logic}.
+
+\subsection{Khối 1: Kiến trúc CTDE, Tensor Masking và \texttt{ExportActor}}
+\begin{itemize}
+    \item \textbf{\texttt{MAPPOActor} (420.661 tham số):} Dùng mạng tích chập 2 lớp (\texttt{Conv2d}) xử lý lưới $13\times 13\times 7$, sau đó ghép nối trực tiếp với vector đặc trưng tại ô trung tâm $o_t^i[6,6,:] \in \mathbb{R}^7$ (chứa HP bản thân và chỉ báo địa hình ngay dưới chân) để xuất 21 logits hành động. Việc nối tắt ô tâm giúp tác tử không bị mờ thông tin bản thân qua các tầng pooling/tích chập.
+    \item \textbf{Tensor Invalid Action Masking (\texttt{V2.0+}) \cite{huang2022masking}:} Trước phiên bản \texttt{V2.0}, nhiều tác tử phí lượt vì cố đi đâm vào tường, đâm vào ô có quân đứng hoặc bắn vào ô trống không có địch. Từ \texttt{V2.0}, chúng tôi xây dựng mặt nạ hành động hợp lệ \emph{thuần bằng phép toán tensor} dựa trên các buffer chỉ số tính trước (\texttt{move\_ids}, \texttt{attack\_ids}, \texttt{midpoint}, \texttt{border\_left/right}), gán trực tiếp $-10^8$ cho: (i) hướng bắn không có địch ở ô kề, (ii) bước đi 1 ô bị chặn bởi tường/quân, và (iii) bước nhảy 2 ô có ô trung điểm hoặc ô đích bị chặn. Thiết kế thuần tensor giúp lớp mặt nạ bảo toàn 100\% khi export qua \texttt{torch.jit.trace} (trái với các hàm \texttt{if/for} theo Python bị đóng băng lúc trace).
+    \item \textbf{\texttt{ExportActor(inv\_temp=2,5)}:} Vì bộ chấm của đề thi lấy mẫu ngẫu nhiên (\texttt{deterministic=False}), mạng xuất ra được bọc một lớp nhân nhiệt độ nghịch đảo $\alpha = 2{,}5$ ($T = 0{,}4$) riêng trên các logit hợp lệ ($>-10^7$) trước khi xuất \texttt{.pt}, giúp cô đặc xác suất vào hành động tốt nhất khi thi đấu mà vẫn bảo toàn tính đa dạng lúc thu mẫu.
+    \item \textbf{\texttt{CentralCritic} (350.497 tham số) \& \texttt{ValueNorm}:} Để đọc trạng thái toàn cục $s_t \in \mathbb{R}^{45\times 45\times 7}$ mà không tắc nghẽn GPU, Critic nén $45\times 45 \to 9\times 9$ (giảm $25\times$ FLOPs). Kết hợp chuẩn hóa mục tiêu \texttt{ValueNorm} ($\beta=0{,}995$) khi tính Huber loss để tránh nổ loss như ở \texttt{V0} (\texttt{vloss = 6,1}), nhưng luôn gọi \texttt{denormalize()} hoàn nguyên về thang gốc trước khi tính ước lượng lợi thế tổng quát GAE ($\gamma=0{,}99$, $\lambda=0{,}95$).
+\end{itemize}
+
+\subsection{Khối 2 \& 3: Tạo hình Phần thưởng, Competence Gate, Pool có neo và Zone Dropout}
+\textbf{Tạo hình Phần thưởng (Reward Shaping):} Phần thưởng mỗi bước của tác tử $i$ kết hợp bốn tín hiệu: phạt thời gian \texttt{step\_reward = -0,005} (triệt tiêu lối đánh câu giờ), \textbf{Team Spirit 20\%} ($0{,}8\,r_i + 0{,}2\,\bar{r}_{\mathrm{team}}$ giúp hài hòa công lao cá nhân và đội), thưởng kết trận \texttt{win\_bonus = +0,50} cho mỗi quân còn sống khi thắng, và thế năng tiếp cận mục tiêu $\alpha\big(\gamma \Phi_{t+1}^i \mathbb{I}[\text{sống}_{t+1}] - \Phi_t^i\big)$ với $\alpha = 0{,}05$ (thành phần $\mathbb{I}[\text{sống}_{t+1}]$ tránh bug thưởng ảo lúc chết).
+
+\textbf{Competence Gate \& Pool có neo (\texttt{max\_pool=8}):} Để tránh phi dừng khởi động lạnh như ở \texttt{V1 Pilot} (khi hai bản mạng ngẫu nhiên tự đánh nhau chỉ tạo ra nhiễu 0\%), tác tử bắt buộc phải đánh với \texttt{Random} ở giai đoạn đầu cho đến khi qua ngưỡng \emph{Competence Gate}: thắng $\ge 95\%$, độ dài trung bình $\le 75$ bước và entropy $\le 1{,}25$ (duy trì tối thiểu 30 trận). Sau khi mở Gate, tập đối thủ (\texttt{max\_pool=8}) áp dụng cơ chế \texttt{pool.pop(1)} khi đầy để \textbf{ghim chết \texttt{pool[0]}} (bản checkpoint đầu tiên vừa vượt Gate), chống \emph{Catastrophic Forgetting}. Mỗi ván tự đấu sau Gate bốc đối thủ theo tỷ lệ: 30\% \texttt{Noisy-H8} (nhiễu khám phá giảm dần $\epsilon_{\mathrm{h8}}: 0{,}30 \to 0{,}15$), 30\% bản mới nhất của chính mình, 15\% bản cũ trong pool và 25\% \texttt{Random}.
+
+\textbf{Easy Zone-Channel Dropout ($p=0{,}50$):} Khi huấn luyện pha \texttt{Easy}, các kênh địa hình tĩnh \texttt{5:7} (\texttt{2xHeal} và \texttt{0xHeal}) bị che về 0 một cách ngẫu nhiên ở từng bước với xác suất $p=0{,}50$, và đúng tensor đã che đó được lưu lại vào replay buffer on-policy \texttt{buf\_o} để giữ nhất quán xác suất cũ $\pi_{\mathrm{old}}$ khi tính $r_t(\theta)$. Cơ chế này ép \texttt{MAPPOActor} phải học cách giao tranh dựa vào vị trí quân, HP và chênh lệch đội hình chứ không bám vào tọa độ vùng hồi máu cố định.
+
+\subsection{Khối 4 \& 5: Tại sao \texttt{PPO-Clip} gặp khó ở 81v81, Sức mạnh của \texttt{SPO} và \texttt{CombatGuard}}
+Trong \texttt{MAPPO} chuẩn, hàm mục tiêu \texttt{PPO-Clip} \cite{schulman2017ppo,yu2022mappo} dùng phép cắt phẳng $\mathrm{clip}(r_t, 1-\epsilon, 1+\epsilon)$ trên từng quân $i$ độc lập ($\epsilon = 0{,}2$). Tuy nhiên, xác suất hành động chung của cả đội là tích $\prod_{i=1}^{81} r_{i,t}$: dù từng quân chỉ lệch nhẹ $r_{i,t}=1{,}05$, tích toàn đội đã tăng $1{,}05^{81} \approx 52\times$. Khi rơi ra ngoài vùng cắt $[0{,}8; 1{,}2]$, \texttt{PPO-Clip} cho đạo hàm bằng \textbf{0 hoàn toàn}, làm triệt tiêu thông tin định hướng hoặc gây dao động bật nảy giữa các vùng cắt phẳng (trong log \texttt{V2.6}, tỷ lệ bị cắt \texttt{clip\_frac} lên tới \texttt{4,73\%--4,76\%}).
+
+Thay vì ép cắt phẳng, \textbf{\texttt{MASPO V3.0}} giữ nguyên 100\% cấu hình và seed của \texttt{V2.6} nhưng thay hàm mục tiêu Actor bằng \textbf{Simple Policy Optimization (\texttt{SPO})} \cite{xie2025spo} ($\epsilon_{\mathrm{spo}}=0{,}2$, kẹp ổn định $\log r_t \in [-10, 10]$):
+\begin{equation}
+\begin{aligned}
+L^{\mathrm{SPO}}(\theta) &= \mathbb{E}_t\Big[r_t(\theta)\hat{A}_t \\
+&\qquad\quad - \frac{|\hat{A}_t|}{2\epsilon_{\mathrm{spo}}}\big(r_t(\theta)-1\big)^2\Big].
+\end{aligned}
+\end{equation}
+Xét đạo hàm theo $r_t$: $\frac{\partial}{\partial r_t}\big[r_t\hat{A}_t - \frac{|\hat{A}_t|}{2\epsilon_{\mathrm{spo}}}(r_t-1)^2\big] = \hat{A}_t - \frac{|\hat{A}_t|}{\epsilon_{\mathrm{spo}}}(r_t-1)$. Cực đại của hàm bậc hai trơn này nằm đúng tại $r_t = 1 + \epsilon_{\mathrm{spo}}\operatorname{sgn}(\hat{A}_t) \in \{0{,}8;\, 1{,}2\}$ và lực kéo ngược tỷ lệ tuyến tính với khoảng lệch khỏi 1 ngay cả khi vượt ngưỡng! Nhờ đó, cập nhật chính sách trên 81 quân vừa mượt vừa giữ phân kỳ KL cực nhỏ ($\le 0{,}0044$), tăng thông lượng học trên GPU mà không cần sửa kiến trúc mạng. *(Lưu ý quy ước tên tệp: biến \texttt{ALG\_NAME='mappo'} giữ theo starter kit để khớp evaluator nên trọng số xuất của \texttt{V3.0} vẫn mang tên \texttt{mappo\_*.pt}.)*
+
+Cuối cùng, do \texttt{max\_pool=8} vẫn tồn tại dao động chu kỳ nhỏ ở cuối pha (5--10 phút cuối trước khi dừng), \textbf{Khối 5 -- Combat-Only Guard (\texttt{V2.6/V3.0})} chỉ chấm điểm để chọn checkpoint tốt nhất \emph{trên các trận thực chiến} (\texttt{opp != 'random'}), tránh lỗi của \texttt{V2.5} bị các trận đánh \texttt{Random} (0\% chết) làm phồng điểm giả:
+\begin{equation}
+\begin{aligned}
+S_{\mathrm{guard}} &= W_{\mathrm{combat},15} + 0{,}50\,W_{\mathrm{H8},10} \\
+&\quad - 0{,}003\,D_{\mathrm{combat},15} - 0{,}0015\max(0, L_{\mathrm{combat},15}-120),
+\end{aligned}
+\end{equation}
+với $W_{\mathrm{combat},15}$, $D_{\mathrm{combat},15}$, $L_{\mathrm{combat},15}$ là tỷ lệ thắng, phần trăm tử trận và độ dài ván trung bình trên 15 trận thực chiến gần nhất, còn $W_{\mathrm{H8},10}$ là tỷ lệ thắng 10 trận gần nhất trước \texttt{Noisy-H8}.
+
+\subsection{Chuỗi Tiến hóa 13 Phiên bản và Bốn Bài học Thực nghiệm}
+Bảng~\ref{tab:policy_13} ghi nhận đầy đủ cả 13 phiên bản của nhánh Policy-Based. Chuỗi thí nghiệm bóc tách tường minh từng giả thuyết:
+\begin{enumerate}
+    \item \emph{Chống Phi dừng Khởi động lạnh \& Quên thảm họa (\texttt{V0 $\to$ V1.2}):} Bỏ Gate (\texttt{V1 Pilot}) khiến thắng tụt về 0\%; trượt cửa sổ \texttt{pool.pop(1)} suốt 55 phút (\texttt{V1.1 Long}) làm mạng quên sạch cách đánh quân tiên phong (giằng co 380,5 bước, thắng 0--4\%); giữ nguyên kho không xóa \texttt{max=64} (\texttt{V1.2}) cứu được \texttt{Hard} (92\%) nhưng làm loãng đối thủ yếu hơn trên \texttt{Easy} (0\%).
+    \item \emph{Đột phá Hình học (\texttt{V2.0}):} Riêng Tensor Action Masking lập tức cắt tỷ lệ chết trên \texttt{Hard} từ \texttt{77,1\%} xuống \texttt{49,5\%} (K/D đạt \texttt{2,02}).
+    \item \emph{Thoát Bẫy General-Sum \& Học vẹt (\texttt{V2.1 $\to$ V2.3}):} Đấu \texttt{H8} thô với \texttt{step\_reward=0} (\texttt{V2.1}) đẩy \texttt{Easy} vào cân bằng hòa câu giờ trọn 500 bước để khỏi chết quân; thêm \texttt{Noisy-H8} và phạt bước \texttt{-0,005} (\texttt{V2.2}) đưa \texttt{H}$\rightarrow$\texttt{H} lên \textbf{100\% thắng} (\texttt{94,4}); thêm \texttt{Zone-Channel Dropout} (\texttt{V2.3}) bứt phá \texttt{E}$\rightarrow$\texttt{H} thêm \textbf{+22 điểm phần trăm} ($56\% \to 78\%$).
+    \item \emph{Chốt cân bằng Kho nhỏ + CombatGuard + SPO (\texttt{V2.4 $\to$ V3.0}):} Thực nghiệm \texttt{PFSP} trên kho 31 mốc (\texttt{V2.4}) chứng minh kho quá lớn làm loãng đối thủ mới nhất, tụt \texttt{E}$\rightarrow$\texttt{H} về 48\%; sửa lỗi Guard ở \texttt{V2.5} thành \texttt{CombatGuard} ở \texttt{V2.6} đạt \textbf{100\%} Transfer (\textbf{96,0}); và thay \texttt{SPO} ở \texttt{V3.0} đưa \texttt{H}$\rightarrow$\texttt{H} lên \textbf{100,0\% thắng / 100,0\% diệt / 94,93}.
+\end{enumerate}
+
+\begin{table*}[t]
+\centering
+\caption{Chuỗi Tiến hóa 13 Phiên bản Nhánh Policy-Based trước \texttt{Staff Base} (thang \texttt{Score\_B /100})}
+\label{tab:policy_13}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrlll}
+\toprule
+\textbf{Phiên bản} & \textbf{Tg} & \textbf{Thay đổi cốt lõi} & \textbf{Thắng / \texttt{Score\_B} (E$\rightarrow$E | H$\rightarrow$H | E$\rightarrow$H)} & \textbf{Cơ chế \& Liên hệ Bài giảng 11--12} \\
+\midrule
+\texttt{V0 Base} & 55,0p & Random-only, không ValueNorm & 10\% (15,7) | 46\% (46,6) | 4\% (10,4) & Quá khớp quân đứng im; nổ \texttt{vloss=6,1}. \\
+\texttt{V1 Pilot} & 15,0p & Self-Play sớm + phạt tụ cụm & 0\% (0,4) | 0\% (4,1) | 0\% (0,9) & Phi dừng khởi động lạnh; tụ cụm 322 bước. \\
+\texttt{V1.1 Pilot} & 20,0p & Gate + TeamSpirit + ExportTemp & 95\% (91,5) | 98\% (90,6) | 80\% (77,2) & Gate lọc nhiễu đầu pha; phá thủ nhà. \\
+\texttt{V1.1 Long} & 55,0p & 55p + trượt \texttt{pool.pop(1)} & 0\% (3,3) | 4\% (10,3) | 0\% (3,6) & \textbf{Forgetting \& Cycling}: giằng co 380,5 bước. \\
+\texttt{V1.2 Hist} & 30,2p & Kho không xóa (\texttt{max=64}) & 0\% (6,2) | 92\% (85,5) | 2\% (7,4) & Phục hồi Hard nhưng loãng áp lực map Easy. \\
+\texttt{V2.0 Mask} & 20,0p & Tensor Invalid Action Masking & 95\% (87,8) | 98\% (93,4) | 60\% (60,1) & Giảm chết Hard $77{,}1\%\to 49{,}5\%$, K/D 2,02. \\
+\texttt{V2.1 H8-Raw} & 30,1p & + Bot H8 thô, \texttt{step=0} & 75\% (72,9) | 100\% (93,7) | 68\% (65,6) & \textbf{General-Sum Trap}: Easy né đánh 500 bước. \\
+\texttt{V2.2 NoisyH8} & 30,0p & + Noisy-H8 + \texttt{step=-0,005} & 95\% (88,5) | \textbf{100\% (94,4)} | 56\% (56,1) & Hết câu giờ; Easy vẫn học vẹt tọa độ vùng. \\
+\texttt{V2.3 Dropout} & 30,0p & + Zone Dropout Easy ($p=0{,}50$) & 100\% (95,3) | 100\% (92,9) | 78\% (75,3) & Cắt học vẹt kênh \texttt{5:7} $\to$ Transfer vọt $+22\,\mathrm{pp}$. \\
+\texttt{V2.4 PFSP} & 35,0p & PFSP kho lớn (\texttt{max=64}) & 100\% (91,8) | 92\% (86,1) | 48\% (48,5) & Kho 31 mốc loãng sparring với bản mới nhất. \\
+\texttt{V2.5 25m-H} & 37,0p & V2.3 + 25p Hard + Guard trộn & 100\% (92,9) | 88\% (81,4) | 86\% (81,5) & Ván Random 0\% chết thổi phồng \texttt{best\_score}. \\
+\texttt{V2.6 Guard} & 34,0p & V2.3 + \texttt{12p/22p} + CombatGuard & \textbf{100\% (96,0)} | 98\% (92,3) | \textbf{100\% (96,0)} & Mở khóa đúng \texttt{mappo\_easy} đỉnh Transfer. \\
+\texttt{V3.0 MASPO} & 34,1p & \textbf{PPO-Clip $\rightarrow$ \texttt{L\textsuperscript{SPO}}} & 100\% (93,6) | \textbf{100\% (94,9)} | 96\% (90,2) & \texttt{kl}$\le 0{,}0044$; tăng $+41\%$ trận Hard, tốc chiến 51b. \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\section{Kết quả Thực nghiệm Subtask A, Đường cong Huấn luyện và Phân tích Sâu}
+
+\subsection{Đối chứng Toàn bộ 6 Dòng Subtask A giữa Hai Nhánh}
+Bảng~\ref{tab:unified_a} trình bày đầy đủ cả sáu hàng đánh giá Subtask~A cho hai điểm xuất phát (\texttt{VDN V0}, \texttt{MAPPO V0}), các mốc trung gian đại diện (\texttt{VDN-H8 v11}, \texttt{QMIX-H8-V2-PE v49}) và ba ứng viên tốt nhất toàn dự án (\texttt{QPLEX-DuelingQ V71}, \texttt{MAPPO V2.6}, \texttt{MASPO V3.0}). Bốn kết luận định lượng nổi bật rút ra trực tiếp từ bảng là:
+\begin{enumerate}
+    \item \textbf{Trước \texttt{Random}:} Toàn bộ các mốc từ \texttt{VDN-H8 v11} trở lên (\texttt{v11}, \texttt{v49}, \texttt{V71}, \texttt{V2.6}, \texttt{V3.0}) đều thắng 120/120 trận. Đáng chú ý, nhánh Policy-Based (\texttt{V2.6}, \texttt{V3.0}) giữ tỷ lệ tử trận \textbf{0,00\% tuyệt đối} trên mọi kịch bản khi đánh \texttt{Random} nhờ Tensor Action Masking (so với \texttt{0,17\%} ở \texttt{v49 Hard} và \texttt{0,19\%--0,35\%} ở \texttt{V71}), chứng tỏ không có hành động đi bậy hay công kích vô nghĩa.
+    \item \textbf{Sức mạnh \texttt{Hard}$\rightarrow$\texttt{Hard} trước \texttt{Staff Base}:} \texttt{QPLEX V71} đạt đỉnh nhánh Value-Based ở \textbf{95,18} (bảo toàn quân xuất sắc với chỉ \textbf{47,68\%} tử trận, K/D \textbf{2,09}), nối tiếp bước tiến của \texttt{QMIX-H8-V2-PE v49} (\textbf{95,07}, K/D \textbf{2,03}, đánh nhanh 52,0 bước). Bám sát ngay phía sau là \texttt{MASPO V3.0} ở mức \textbf{94,93} (50/50 thắng, Wilson 95\% CI \texttt{[92,9; 100]}) với điểm nhấn tiêu diệt sạch \textbf{100,0\%} quân địch chỉ sau trung bình \textbf{50,7 bước} (nhanh gần gấp ba so với \texttt{142,4} bước của \texttt{V71}) dù chỉ mất 34,1 phút train.
+    \item \textbf{Đỉnh Chuyển giao \texttt{Easy}$\rightarrow$\texttt{Hard} và \texttt{Easy}$\rightarrow$\texttt{Easy}:} Checkpoint \texttt{mappo\_easy.pt} của \texttt{MAPPO V2.6} lập đỉnh cao nhất toàn dự án ở cả \texttt{E}$\rightarrow$\texttt{H} (\textbf{96,03}, thắng 50/50, tử trận chỉ \textbf{38,94\%}, K/D \textbf{2,55}) và \texttt{E}$\rightarrow$\texttt{E} (\textbf{95,96}, tử trận \textbf{40,12\%}, K/D \textbf{2,49}), vượt nhẹ \texttt{QPLEX V71} (\texttt{95,15} và \texttt{94,89}).
+    \item \textbf{Độ chắc chắn thống kê:} Trên mọi hàng của \texttt{v49}, \texttt{V71}, \texttt{V2.6} (\texttt{E}$\rightarrow$\texttt{E}, \texttt{E}$\rightarrow$\texttt{H}) và \texttt{V3.0} (\texttt{E}$\rightarrow$\texttt{E}, \texttt{H}$\rightarrow$\texttt{H}), cận dưới khoảng tin cậy Wilson 95\% đạt \texttt{83,9\%} ($n=20$) và \texttt{92,9\%} ($n=50$). Một tỷ lệ hòa gần như bằng 0 (chỉ trừ 2\% thua ở \texttt{V2.6 H}$\rightarrow$\texttt{H} và 4\% thua ở \texttt{V3.0 E}$\rightarrow$\texttt{H}) khẳng định hai nhánh giải quyết dứt điểm đối thủ thay vì kéo hòa cầu may.
+\end{enumerate}
+
+\begin{table*}[t]
+\centering
+\caption{Đối chứng Đầy đủ 6 Dòng Subtask A giữa Nhánh Value-Based và Policy-Based (Kaggle Tesla T4; Seed 20261216--20261265)}
+\label{tab:unified_a}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrcccccc}
+\toprule
+\textbf{Mô hình (Nhánh, Thời gian)} & \textbf{Cặp ($n$)} & \textbf{Thắng\% [Wilson 95\% Base]} & \textbf{Kill \% (R/B)} & \textbf{Death \% (R/B)} & \textbf{K/D Base} & \textbf{Len (R/B)} & \textbf{Score\_B Rand} & \textbf{Score\_B Base} \\
+\midrule
+\textbf{VDN V0} (Value, 55,0p) & E$\rightarrow$E (20) & 100 / 0,0 [0,0; 16,1] & 73,70 / 2,20 & 1,40 / 17,00 & 0,13 & 500,0 / 500,0 & 97,23 & 8,52 \\
+ & H$\rightarrow$H (50) & 100 / 0,0 [0,0; 7,1] & 44,60 / 1,30 & 1,00 / 31,00 & 0,04 & 500,0 / 450,0 & 94,36 & 7,03 \\
+ & E$\rightarrow$H (50) & 100 / 10,0 [4,3; 21,4] & 79,50 / 9,00 & 1,20 / 34,90 & 0,26 & 500,0 / 465,0 & 97,83 & 18,61 \\
+\midrule
+\textbf{MAPPO V0} (Policy, 55,0p) & E$\rightarrow$E (20) & 100 / 10,0 [2,8; 30,1] & 100,0 / 75,00 & 0,19 / 97,78 & 0,77 & 54,4 / 129,7 & 99,98 & 15,72 \\
+ & H$\rightarrow$H (50) & 100 / 46,0 [33,0; 59,6] & 100,0 / 86,89 & 0,05 / 89,31 & 0,97 & 38,0 / 196,6 & 100,00 & 46,56 \\
+ & E$\rightarrow$H (50) & 100 / 4,0 [1,1; 13,5] & 100,0 / 63,11 & 0,10 / 99,11 & 0,64 & 45,2 / 99,2 & 99,99 & 10,40 \\
+\midrule
+\textbf{VDN-H8 v11} (Value, 54,9p) & E$\rightarrow$E (20) & 100 / 100 [83,9; 100] & 100,0 / 100,0 & 0,00 / 65,12 & 1,54 & 41,7 / 44,2 & 100,00 & 93,49 \\
+ & H$\rightarrow$H (50) & 100 / 100 [92,9; 100] & 99,98 / 99,98 & 0,00 / 60,15 & 1,66 & 61,5 / 58,7 & 100,00 & 93,98 \\
+ & E$\rightarrow$H (50) & 100 / 100 [92,9; 100] & 99,98 / 99,88 & 0,00 / 64,44 & 1,55 & 66,4 / 63,6 & 100,00 & 93,54 \\
+\midrule
+\textbf{QMIX-H8-V2-PE v49} (54,9p) & E$\rightarrow$E (20) & 100 / 100 [83,9; 100] & 100,0 / 100,0 & 0,00 / 51,11 & 1,96 & 42,8 / 44,8 & 100,00 & 94,89 \\
+\textit{(Value, PE Mixer)} & H$\rightarrow$H (50) & 100 / 100 [92,9; 100] & 99,98 / 100,0 & 0,17 / \textbf{49,26} & \textbf{2,03} & 61,2 / 52,0 & 99,98 & \textbf{95,07} \\
+ & E$\rightarrow$H (50) & 100 / 100 [92,9; 100] & 100,0 / 99,73 & 0,00 / 52,15 & 1,91 & 44,9 / 73,1 & 100,00 & 94,76 \\
+\midrule
+\textbf{QPLEX-DuelingQ V71} & E$\rightarrow$E (20) & 100 / 100 [83,9; 100] & 99,94 / 99,51 & 0,19 / 50,62 & 1,97 & 90,0 / 112,2 & 99,98 & 94,89 \\
+\textit{(Value Chốt, 59,9p)} & H$\rightarrow$H (50) & 100 / 100 [92,9; 100] & 99,95 / 99,46 & 0,35 / 47,68 & 2,09 & 90,1 / 142,4 & 99,96 & \textbf{95,18} \\
+ & E$\rightarrow$H (50) & 100 / 100 [92,9; 100] & 100,0 / 99,95 & 0,22 / 48,42 & 2,06 & 87,6 / 61,1 & 99,98 & 95,15 \\
+\midrule
+\textbf{MAPPO V2.6} (Policy, 34,0p) & E$\rightarrow$E (20) & 100 / 100 [83,9; 100] & 99,63 / 99,75 & \textbf{0,00} / \textbf{40,12} & \textbf{2,49} & 207,2 / 152,8 & 99,96 & \textbf{95,96} \\
+\textit{(PPO-Clip + Guard)} & H$\rightarrow$H (50) & 100 / 98,0 [89,5; 99,6] & 100,0 / 99,36 & \textbf{0,00} / 60,40 & 1,65 & 65,6 / 115,3 & 100,00 & 92,30 \\
+ & E$\rightarrow$H (50) & 100 / 100 [92,9; 100] & 99,58 / 99,26 & \textbf{0,00} / \textbf{38,94} & \textbf{2,55} & 215,2 / 96,6 & 99,96 & \textbf{96,03} \\
+\midrule
+\textbf{MASPO V3.0} (Policy, 34,1p) & E$\rightarrow$E (20) & 100 / 100 [83,9; 100] & 99,94 / \textbf{100,0} & \textbf{0,00} / 64,32 & 1,55 & 116,2 / \textbf{52,9} & 99,99 & 93,57 \\
+\textit{(SPO Chốt A, L\textsuperscript{SPO})} & H$\rightarrow$H (50) & 100 / 100 [92,9; 100] & 99,95 / \textbf{100,0} & \textbf{0,00} / 50,74 & 1,97 & 112,8 / \textbf{50,7} & 100,00 & 94,93 \\
+ & E$\rightarrow$H (50) & 100 / 96,0 [86,5; 98,9] & 99,95 / 99,56 & \textbf{0,00} / 66,10 & 1,51 & 103,9 / 89,2 & 100,00 & 90,15 \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\raggedright\footnotesize Ghi chú: Mọi biến thể \texttt{VDN-H8..QPLEX V71}, \texttt{V2.6}, \texttt{V3.0} hòa \texttt{0,0\%} (trừ \texttt{VDN V0} E$\rightarrow$H hòa \texttt{8\%}, \texttt{V2.6} H$\rightarrow$H thua \texttt{2\%}, \texttt{V3.0} E$\rightarrow$H thua \texttt{4\%}).
+\end{table*}
+
+\subsection{Phân tích Đường cong Huấn luyện (Policy-Based \& Giá trị tham chiếu cho Value-Based)}
+
+\subsubsection{Đường cong 3 pha của Nhánh Policy-Based (\texttt{MAPPO V2.6} vs.\ \texttt{MASPO V3.0})}
+Hình~\ref{fig:v26_curves} và Hình~\ref{fig:v30_curves} cho thấy diễn biến 4 đại lượng (tỷ lệ thắng 10 trận gần nhất, độ dài ván trung bình, Huber loss chuẩn hóa của Critic và Entropy chính sách) phân tách rõ thành \textbf{3 pha động lực học}:
+\begin{itemize}
+    \item \textbf{Pha 1 -- Vượt Gate (0--15k bước):} Đấu với \texttt{Random}, win rate tăng vọt lên \texttt{1,0}, độ dài ván rơi thẳng từ \texttt{500} xuống \texttt{~50} bước; cùng lúc \texttt{ValueNorm} dập Huber loss từ đỉnh khởi tạo (\texttt{~2--4}) xuống dưới \texttt{0,5}.
+    \item \textbf{Pha 2 -- Va chạm Phi dừng sau Gate:} Gate mở ở bước cập nhật \texttt{it=121/114} trên \texttt{V2.6} và sớm hơn ở \texttt{it=93/102} trên \texttt{V3.0}. Ngay lập tức đối thủ chuyển sang hỗn hợp \texttt{Noisy-H8 + Self-Play} nên win rate trên trục cam/xanh rơi xuống vùng dao động \texttt{0,4--0,9}, đồng thời độ dài ván vọt lên \texttt{100--300} bước vì đàn quân phải học giữ cự ly, rút lui và phản công thay vì lao thẳng như gặp \texttt{Random}.
+    \item \textbf{Pha 3 -- Hội tụ cuối pha và Tác dụng của \texttt{SPO}:} Thay \texttt{PPO-Clip} bằng \texttt{L\textsuperscript{SPO}} ở \texttt{V3.0} cắt giảm tỷ lệ bị cắt gradient \texttt{clip\_frac} đi \textbf{12,4 lần trên \texttt{Easy}} ($4{,}73\% \to 0{,}38\%$) và \textbf{7,6 lần trên \texttt{Hard}} ($4{,}76\% \to 0{,}63\%$), kìm $\text{KL} \le 0{,}0044$. Nhờ bước cập nhật mượt và nhanh hơn, \texttt{MASPO V3.0} hoàn thành tới \textbf{941 trận \texttt{Hard}} trong 1.318,4s, nhiều hơn \textbf{+41,1\%} so với \textbf{667 trận} của \texttt{V2.6} trong cùng 22 phút. Cả hai bản chạy đều được \texttt{CombatGuard} ghi lại đỉnh phong độ trước khi dao động \emph{cycling} nhẹ ở vài phút cuối kịp kéo điểm xuống.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_v26_curves.png}
+\caption{Đường cong huấn luyện \texttt{MAPPO V2.6} (\texttt{PPO-Clip}): nhánh \texttt{Easy} (79.232 bước, 612 trận) hạ entropy sâu cuối pha ($\approx 1{,}18$) tạo lối đánh kỷ luật ít mất quân (\texttt{K/D 2,55} khi Transfer).}
+\label{fig:v26_curves}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_v30_curves.png}
+\caption{Đường cong huấn luyện \texttt{MASPO V3.0} (\texttt{SPO}): nhánh \texttt{Hard} chạy 941 trận (+41,1\% so với \texttt{V2.6}) với Huber loss giữ thấp ($\approx 0{,}18$) và bứt tốc độ dài đánh nhanh \texttt{50,7} bước.}
+\label{fig:v30_curves}
+\end{figure}
+
+\textbf{Lý giải sự phân kỳ chiến thuật trên \texttt{Easy} giữa \texttt{V2.6} và \texttt{V3.0}:} Một chi tiết thú vị khi đối chiếu Bảng~\ref{tab:unified_a} với đường cong là trên bản đồ \texttt{Easy}, \texttt{V3.0} dứt điểm cực nhanh (\texttt{52,9} bước) nhưng tử trận cao hơn \texttt{V2.6} (\texttt{64,3\%--66,1\%} so với \texttt{38,9\%--40,1\%}). Hiện tượng này đến từ bốn nguyên nhân hợp lực:
+(1)~\texttt{V3.0} mở Gate trên \texttt{Easy} sớm hơn tại \texttt{it=93} khi \texttt{len15=46,0}, và độ mượt của \texttt{SPO} đã ``khóa pha'' chính sách ngay vào rãnh tốc chiến quanh 50 bước;
+(2)~Với $\gamma=0{,}99$, phần thưởng thắng ở bước 50 ($\gamma^{50} \cdot 0{,}5 \approx 0{,}30$) có giá trị chiết khấu gấp gần $3\times$ so với ở bước 150 ($\gamma^{150} \cdot 0{,}5 \approx 0{,}11$), khiến tối ưu hóa mượt của \texttt{SPO} sẵn sàng đánh đổi máu để kết thúc trận sớm;
+(3)~Trong công thức \texttt{CombatGuard}, phạt \texttt{-0,003} cho mỗi 1\% tử trận tương đương đánh đổi 20\% tử trận ($\approx 0{,}06$) ngang với rút ngắn 40 bước vượt trên 120;
+(4)~Trên \texttt{Easy}, \texttt{V3.0} duy trì entropy trung bình cao hơn (\texttt{1,56} vs.\ \texttt{1,18} ở \texttt{V2.6}), giữ các nước xông pha ngẫu nhiên hơn là giữ đội hình thủ chắc.
+
+\subsubsection{Đường cong Huấn luyện Nhánh Value-Based (\texttt{v49}, \texttt{v59} vs.\ \texttt{QPLEX-DuelingQ V71})}
+Hình~\ref{fig:value_v71_curves} và Hình~\ref{fig:value_cmp_curves} trình bày 3 đồ thị chuẩn của nhánh Value-Based (\texttt{Train win rate}, \texttt{Train death \%} trên 10 trận gần nhất và \texttt{Optimization loss}) cho \texttt{10-QPLEX-DuelingQ-v71} cùng hai mốc đối chứng \texttt{07-QPLEX-base-v59} và \texttt{06-QMIX-H8-V2-PE-v49} dưới cùng lịch \texttt{H50Self50}. Thoạt nhìn, các đường cong off-policy này tạo ra một nghịch lý rõ rệt so với đường cong on-policy (Hình~\ref{fig:v26_curves}--\ref{fig:v30_curves}): tỷ lệ thắng khi train tăng lên \texttt{0,45--0,75} trong 4.000--5.000 bước đầu rồi sụt về \texttt{0,0}, còn tỷ lệ chết lúc train giữ quanh \texttt{98\%--100\%}, dù khi chấm với \texttt{Staff Base} cả ba đều thắng 120/120 trận!
+
+Hiện tượng này xuất phát từ đúng bản chất \textbf{off-policy tách rời chính sách thu mẫu ($\pi_b$) khỏi chính sách đích ($\pi^*$)}:
+\begin{enumerate}
+    \item \emph{Giai đoạn 0--5k bước:} Chính sách đích học tập theo \texttt{live self-play} còn yếu, trong khi đội \texttt{Red} được 70\% gợi ý từ \texttt{H8} ($d=2^{-t/1000}$), nên \texttt{Red} đạt 45\%--75\% thắng và chỉ mất 41\%--70\% quân.
+    \item \emph{Sau 5k bước:} Dưới lịch \texttt{H50Self50} (50\% \texttt{H8} không nhiễu + 50\% bản sao \emph{greedy không nhiễu} của chính nó, 0\% \texttt{Random}), bản \texttt{Red} lúc thu mẫu vẫn luôn bật khám phá $\epsilon_i \ge 0{,}08$ (30\% nhiễu đều). Trong đối kháng 81v81 đối xứng, bất kỳ đội hình nào có $\ge 8\%$ bước đi ngẫu nhiên đều gần như chắc chắn thua đội hình thuần greedy ngang tầm hoặc \texttt{H8} thuần, đẩy \texttt{win rate} tập về \texttt{0,0} (chỉ thỉnh thoảng lóe \texttt{0,10} như ở 13k/71k trên \texttt{V71 Easy} hay 26k/69k trên \texttt{v49 Hard}). Chính những ván chịu áp lực cao này lại liên tục cung cấp mẫu TD giá trị cho replay buffer để mạng greedy thắng tuyệt đối khi tắt $\epsilon$.
+    \item \emph{Độ mượt \texttt{Optimization loss}:} Cả ba bản đều hội tụ loss từ đỉnh \texttt{0,08--0,12} về dải ổn định \texttt{0,00--0,03}. Riêng \textbf{\texttt{QPLEX-DuelingQ V71}} giữ biên độ đỉnh loss thấp và phẳng nhất (đỉnh đầu ~0,08 so với đỉnh ~0,117 của \texttt{v59} và ~0,092 của \texttt{v49}), chứng tỏ tách riêng $V_i^{\mathrm{actor}}(o_i)$ làm giảm phương sai sai số TD, giúp \texttt{V71} giảm 95 ca tử trận trên \texttt{Hard} so với \texttt{v59}.
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_qplex_v71_curves.png}
+\caption{Đường cong huấn luyện \textbf{\texttt{10-QPLEX-DuelingQ-v71}} (\texttt{H50Self50}): đỉnh \texttt{Optimization loss} thấp nhất ($\approx 0{,}08$) và giữ ổn định dải \texttt{0,00--0,03}; \texttt{Train win rate} về \texttt{0,0} do đội thu mẫu $\pi_b$ có nhiễu $\epsilon_i\ge 0{,}08$ đấu đối xứng với bản greedy không nhiễu.}
+\label{fig:value_v71_curves}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_qplex_v59_curves.png}\\[3pt]
+\includegraphics[width=\linewidth]{figures/fig_qmix_v49_curves.png}
+\caption{Đối chứng đường cong Value-Based: trên là \texttt{07-QPLEX-base-v59} (đỉnh loss \texttt{~0,117} tại 18k bước Hard), dưới là \texttt{06-QMIX-H8-V2-PE-v49} (đỉnh thắng đầu \texttt{0,75} và hai nhịp thắng \texttt{0,10} tại 26k/69k bước Hard).}
+\label{fig:value_cmp_curves}
+\end{figure}
+
+\subsection{Phân tích \texttt{Easy} vs.\ \texttt{Hard} và Cơ chế Chuyển giao Zero-Shot}
+Một phát hiện xuyên suốt cả hai nhánh là bài toán \textbf{học vẹt địa hình tĩnh} trên bản đồ \texttt{Easy}: vì hai vùng \texttt{2xHeal} và \texttt{0xHeal} giữ nguyên tọa độ qua mọi ván tập trên \texttt{Easy}, cả mạng Q lẫn mạng Actor rất dễ ghi nhớ quy luật ``đi lên góc trên trái'' thay vì ``nhìn kênh 5 để tiến tới vùng \texttt{2xHeal}''. Điều này lý giải tại sao ở những bản đầu (\texttt{MAPPO V0} \texttt{E}$\rightarrow$\texttt{H} chỉ thắng 4\%, \texttt{MAPPO V2.2} dừng ở 56\%) mô hình đánh tốt trên \texttt{Easy} nhưng sụp đổ khi thả sang bản đồ ngẫu nhiên \texttt{Hard}.
+
+Hai nhánh giải quyết hiện tượng lệch phân phối địa hình này theo hai hướng bổ trợ nhau rõ rệt:
+\begin{itemize}
+    \item \textbf{Nhánh Value-Based dùng Bất biến Đặc trưng (\texttt{Q23} + \texttt{QPLEX-DuelingQ V71}):} Mạng \texttt{AgentQ} cung cấp 23 đặc trưng địa hình--chiến thuật tính tương đối theo từng ô đích của hành động (ô tới có phải \texttt{2xHeal}/\texttt{0xHeal} không, độ bất lợi HP quanh ô tới thế nào). Vì thông tin được mã hóa cục bộ theo góc nhìn tương đối của từng nước đi chứ không gắn với tọa độ tuyệt đối trên bản đồ $45\times 45$, chính sách học được trên \texttt{Easy} tự động mang tính bất biến không gian, đưa \texttt{V71} đạt ngay \textbf{95,15} trên \texttt{Easy}$\rightarrow$\texttt{Hard}.
+    \item \textbf{Nhánh Policy-Based dùng Điều chuẩn Dữ liệu (\texttt{Zone-Channel Dropout}):} Không cần thiết kế 23 đặc trưng thủ công, \texttt{MAPPOActor} chỉ đọc ảnh crop $13\times 13\times 7$ kết hợp che ngẫu nhiên hai kênh địa hình \texttt{5:7} ở pha \texttt{Easy} ($p=0{,}50$). Việc mất tín hiệu địa hình một nửa thời gian ép mạng phải dựa vào cấu hình quân địch/ta ở kênh \texttt{1:4} để giao tranh kỷ luật, kết quả là \texttt{V2.3} nhảy vọt $+22$ điểm phần trăm chuyển giao và \texttt{V2.6} đạt \textbf{96,03} (thắng 50/50, K/D \textbf{2,55}). Ngược lại, khi đánh trực tiếp trên \texttt{Hard}, bản thân việc sinh ngẫu nhiên vị trí vùng hồi máu qua từng ván đóng vai trò điều chuẩn tự nhiên (\emph{domain randomization}).
+\end{itemize}
+
+\section{Đối chiếu Hai Nhánh, Trạng thái Subtask B và Hạn chế}
+
+\subsection{Bảng Đối chiếu Hệ thống giữa Value-Based và Policy-Based}
+Bảng~\ref{tab:compare_tracks} đối chiếu sáu phương diện kỹ thuật then chốt giữa hai nhánh. Nếu nhánh Value-Based đạt độ ổn định cao nhất ở cả ba cấu hình kiểm thử (\texttt{QPLEX V71} thắng trọn 240/240 trận, \texttt{Hard}$\rightarrow$\texttt{Hard} \textbf{95,18}, \texttt{Easy}$\rightarrow$\texttt{Hard} \textbf{95,15}) nhờ kết hợp chặt chẽ đặc trưng tương đối \texttt{Q23}, hướng dẫn tập hợp $L_{\mathrm{H8}}$ và phân rã advantage \texttt{QPLEX + DuelingQ}, thì nhánh Policy-Based nổi bật nhờ kiến trúc gọn nhẹ không dùng \texttt{H8} cho tác tử, tiết kiệm ~43\% thời gian huấn luyện (chỉ ~34 phút) và đạt đỉnh tốc chiến 50,7 bước ở \texttt{MASPO V3.0} (\textbf{94,93}) cũng như đỉnh chuyển giao ở \texttt{MAPPO V2.6} (\textbf{96,03}).
+
+\begin{table*}[t]
+\centering
+\caption{Đối chiếu Tổng hợp Giữa Nhánh Value-Based và Nhánh Policy-Based trong Dự án \texttt{Battle-Zones}}
+\label{tab:compare_tracks}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lll}
+\toprule
+\textbf{Tiêu chí so sánh} & \textbf{Nhánh Value-Based (\texttt{QPLEX-DuelingQ V71})} & \textbf{Nhánh Policy-Based (\texttt{MASPO V3.0} / \texttt{MAPPO V2.6})} \\
+\midrule
+Cách giải quyết bài toán $21^{81}$ & Phân rã IGM qua mixer advantage $b+\frac{1}{81}\sum m_i V_i + \frac{1}{81}\sum m_i\lambda_i A_i$ & Phân rã xác suất trực tiếp $\prod_i \pi_\theta(a_i|o_i)$ không cần ràng buộc IGM \\
+Khắc phục khởi động lạnh & Hướng dẫn khám phá + loss biên H8 ($0{,}5$) + đầu phụ risk ($0{,}2$) & Competence Gate (đánh \texttt{Random} tới $\ge 95\%$) + \texttt{Noisy-H8} giảm nhiễu \\
+Đặc trưng \& Action Masking & 23 đặc trưng địa hình--chiến thuật \texttt{Q23} + đầu \texttt{DuelingQ}; xuất greedy 25/0 & CNN gọn + vector tâm + Tensor Action Masking + \texttt{ExportActor(2,5)} \\
+Cách chống học vẹt bản đồ & Đặc trưng tương đối theo hành động + 50\% live self-play & Easy-only \texttt{Zone-Channel Dropout} ($p=0{,}50$) + \texttt{Noisy-H8} \\
+Ngân sách \& Tính ổn định & Cần sát trần 59,9 phút (3.596,6s); tối ưu off-policy replay đội & Chỉ dùng 34,0--34,1 phút (~2.044s); \texttt{L\textsuperscript{SPO}} hãm tích $\prod r_i$ ($\text{KL}\le 0{,}0044$) \\
+Điểm mạnh nổi bật & Thắng đều 240/240 trận, \texttt{Hard}$\rightarrow$\texttt{Hard} \textbf{95,18}, ít chết (47,7\%) & \texttt{0,0\%} chết trước \texttt{Random}; \texttt{V3.0} \texttt{Hard} nhanh \textbf{50,7b} (\textbf{94,93}); \texttt{V2.6} E$\rightarrow$H \textbf{96,03} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\subsection{Trạng thái Subtask B và Ứng viên Nộp cuối}
+Hiện tại cổng đánh giá vòng đấu đối kháng giữa các nhóm (\textbf{Subtask B}) chưa mở nên phần chấm vòng bảng đối kháng chéo nhóm được tạm lược khỏi báo cáo này. Tuy nhiên, qua chuẩn hóa Subtask~A và đối đầu nội bộ, nhóm đã sẵn sàng bộ ba ứng viên bổ trợ nhau để sàng lọc ghép cặp cho Subtask~B ngay khi mở cổng:
+(1)~\textbf{\texttt{QPLEX-DuelingQ V71}} -- ứng viên ổn định toàn diện nhất cả hai bản đồ (\texttt{95,18} / \texttt{95,15}, bất bại 240/240);
+(2)~\textbf{\texttt{MASPO V3.0 mappo\_hard.pt}} -- chuyên gia tốc chiến \texttt{Hard} (100\% diệt trong 50,7 bước, \texttt{94,93}); và
+(3)~\textbf{\texttt{MAPPO V2.6 mappo\_easy.pt}} -- chuyên gia bảo toàn lực lượng và chuyển giao zero-shot (\texttt{96,03}, K/D \textbf{2,55}).
+
+\subsection{Hạn chế Hiện tại và Phân tích theo Lý thuyết MARL / Self-Play}
+Dưới góc nhìn chuẩn mực của Bài giảng 11--12 và yêu cầu thực nghiệm khoa học, cả hai nhánh còn năm hạn chế rõ rệt cần ghi nhận trung thực:
+\begin{enumerate}
+    \item \emph{Đơn cặp seed huấn luyện (\texttt{123/456}), dữ liệu gộp \& Biến động tái lập trên Kaggle GPU:} Trần thời gian 3.600s chỉ cho phép train một cặp seed cho mỗi cấu hình chính thức và file \texttt{results\_A.json} chỉ xuất trung bình gộp (nên chưa có độ lệch chuẩn $\pm\sigma$ nhiều seed). Ngoài ra, khi chạy lại từ đầu cùng 100\% mã nguồn và seed trên Kaggle Tesla~T4, kết quả có thể xê dịch nhẹ khoảng \texttt{0,8--1,5} điểm \texttt{Score\_B} do ba nguyên nhân kỹ thuật: (i) điều kiện dừng theo đồng hồ thực (\emph{wall-clock}) nhạy với mức dao động ~5\% tốc độ máy ảo Kaggle tại thời điểm chạy, (ii) tính không tất định của phép toán song song CUDA/\texttt{cuDNN}/\texttt{FP16}, và (iii) hiệu ứng rẽ nhánh quỹ đạo trong RL 81v81. Kiểm chứng thực tế khi chạy lại nguyên vẹn notebook \texttt{10-QPLEX-DuelingQ-v71} (trùng 22/22 cell và cặp seed): bản chạy lại kịp ít hơn \texttt{5,1\%/5,2\%} số bước cập nhật (\texttt{21.390/31.118} so với \texttt{22.540/32.809}), nhưng vẫn toàn thắng \textbf{240/240 trận (100,0\% thắng)} với \texttt{Score\_B} đạt \texttt{94,01 / 93,72 / 94,31} (so với \texttt{94,89 / 95,18 / 95,15} ở bản gốc); trong khi đó, việc chấm lại trực tiếp trên file \texttt{.pt} đã đóng băng với bộ seed đánh giá cố định vẫn cho kết quả nhất quán.
+    \item \emph{Phụ thuộc cấu trúc \texttt{H8} \& rủi ro Strategy Collapse:} Cả \texttt{H50Self50} (30--50\% đầu dùng \texttt{H8}) lẫn 30\% \texttt{Noisy-H8} đều dựa vào cùng một bot chiến thuật tham chiếu trong lúc train, và chưa xây dựng được quần thể \emph{Exploiter / League} kiểu AlphaStar \cite{vinyals2019alphastar} hay PSRO \cite{balduzzi2019openended}. Hệ quả dễ thấy là lối đánh ``all-in tốc chiến'' rất bén của \texttt{MASPO V3.0} trước \texttt{Staff Base} nhưng có nguy cơ lộ sơ hở nếu gặp đối thủ biết giữ tuyến phòng thủ phản kích ở Subtask~B.
+    \item \emph{Bẫy General-Sum \& Dao động cuối pha:} Các hệ số phạt bước, giữ máu và thưởng kết trận tạo ra một không gian đánh đổi nhạy cảm (như đã thấy ở phân kỳ \texttt{V2.1} câu giờ 500 bước vs.\ \texttt{V3.0} đánh 50 bước đổi máu); đồng thời kích thước pool nhỏ \texttt{max\_pool=8} của nhánh Policy vẫn cần \texttt{CombatGuard} để bắt checkpoint đỉnh trước dao động cuối pha.
+    \item \emph{Dec-POMDP thiếu bộ nhớ tuần hoàn (GRU) \& Cập nhật đồng thời:} Cả \texttt{AgentQ} lẫn \texttt{MAPPOActor} đều là mạng feed-forward thuần túy xử lý từng khung hình rời rạc $13\times 13$, chưa có trạng thái ẩn GRU để suy luận đường đi của địch nằm ngoài tầm nhìn; bên cạnh đó, việc cập nhật đồng thời mọi tác tử chia sẻ trọng số chưa có bảo chứng cải thiện đơn điệu nghiêm ngặt $\varepsilon$-Nash như lớp thuật toán cập nhật tuần tự \texttt{HAPPO/HATRPO} \cite{kuba2021hatrpo}.
+    \item \emph{Đánh đổi Độ phức tạp Mixer vs.\ Tốc độ hội tụ dưới trần 60 phút:} Thử nghiệm \texttt{QPLEX-ActionHeads v76} (thêm 4 đầu $\lambda_i$ + cổng Softmax ở mixer) khiến \texttt{Easy}$\rightarrow$\texttt{Easy} sụt từ \texttt{94,94} (\texttt{v59}) xuống \texttt{92,75}, trong khi thêm đúng \textbf{129 tham số} \texttt{DuelingQ} ngay tại đầu Actor (\texttt{V71}) lại nâng đồng thời cả \texttt{Hard} (\textbf{95,18}) và \texttt{Transfer} (\textbf{95,15}). Điều này cho thấy dưới ngân sách thời gian cứng, các cải tiến gọn nhẹ trực tiếp lên cấu trúc Actor hiệu quả hơn mở rộng mixer phức tạp.
+\end{enumerate}
+
+\section{Kết luận}
+Dưới một ngân sách chung 3.600 giây cho cả hai bản đồ \texttt{Easy} và \texttt{Hard}, dự án chứng minh rằng cả hai trường phái CTDE đều giải quyết hiệu quả bài toán tác chiến lưới 81v81 quan sát cục bộ khi kết hợp khéo léo giữa tri thức cấu trúc, thiết kế phần thưởng chống thoái hóa và cơ chế kiểm soát độ ổn định thuật toán. Nhánh Value-Based tiến hóa qua 10 mốc từ \texttt{V4/V5a} qua \texttt{VDN}, \texttt{QMIX-V2-PE} đến \textbf{\texttt{QPLEX-DuelingQ V71}} với thành tích toàn thắng 240/240 trận Subtask~A (\texttt{Hard}$\rightarrow$\texttt{Hard} \textbf{95,18}, \texttt{Easy}$\rightarrow$\texttt{Hard} \textbf{95,15}). Song song đó, nhánh Policy-Based vượt qua các bẫy khởi động lạnh, quên thảm họa và bùng nổ tỷ lệ trên 81 quân để đạt đỉnh tốc chiến \texttt{Hard}$\rightarrow$\texttt{Hard} với \textbf{\texttt{MASPO V3.0}} (\textbf{100,0\% thắng/diệt}, 50,7 bước, \textbf{94,93}) và đỉnh chuyển giao zero-shot toàn dự án với \textbf{\texttt{MAPPO V2.6}} (\textbf{100,0\% thắng}, K/D \textbf{2,55}, \textbf{96,03}) chỉ trong hơn 34 phút huấn luyện.
+
+\begin{thebibliography}{17}
+\bibitem{sunehag2018vdn}
+P. Sunehag \emph{et al.}, ``Value-Decomposition Networks for Cooperative Multi-Agent Learning Based on Team Reward,'' in \emph{Proc.\ AAMAS}, pp.~2085--2087, 2018.
+\bibitem{rashid2018qmix}
+T. Rashid \emph{et al.}, ``QMIX: Monotonic Value Function Factorisation for Deep Multi-Agent Reinforcement Learning,'' in \emph{Proc.\ ICML}, PMLR~80, pp.~4295--4304, 2018.
+\bibitem{zaheer2017deepsets}
+M. Zaheer \emph{et al.}, ``Deep Sets,'' in \emph{NeurIPS}, vol.~30, 2017.
+\bibitem{wang2021qplex}
+J. Wang, Z. Ren, T. Liu, Y. Yu, and C. Zhang, ``QPLEX: Duplex Dueling Multi-Agent Q-Learning,'' in \emph{Proc.\ ICLR}, 2021.
+\bibitem{vanhasselt2016ddqn}
+H. van Hasselt, A. Guez, and D. Silver, ``Deep Reinforcement Learning with Double Q-Learning,'' in \emph{Proc.\ AAAI}, 2016.
+\bibitem{wang2016dueling}
+Z. Wang \emph{et al.}, ``Dueling Network Architectures for Deep Reinforcement Learning,'' in \emph{Proc.\ ICML}, PMLR~48, pp.~1995--2003, 2016.
+\bibitem{lillicrap2016ddpg}
+T. P. Lillicrap \emph{et al.}, ``Continuous Control with Deep Reinforcement Learning,'' in \emph{Proc.\ ICLR}, 2016.
+\bibitem{hester2018dqfd}
+T. Hester \emph{et al.}, ``Deep Q-learning from Demonstrations,'' in \emph{Proc.\ AAAI}, 2018.
+\bibitem{zheng2018magent}
+L. Zheng \emph{et al.}, ``MAgent: A Many-Agent Reinforcement Learning Platform for Artificial Collective Intelligence,'' in \emph{Proc.\ AAAI}, 2018.
+\bibitem{schulman2017ppo}
+J. Schulman \emph{et al.}, ``Proximal Policy Optimization Algorithms,'' \emph{arXiv:1707.06347}, 2017.
+\bibitem{yu2022mappo}
+C. Yu \emph{et al.}, ``The Surprising Effectiveness of PPO in Cooperative Multi-Agent Games,'' \emph{NeurIPS}, vol.~35, 2022.
+\bibitem{xie2025spo}
+Z. Xie, Q. Zhang, F. Yang, M. Hutter, and R. Xu, ``Simple Policy Optimization,'' in \emph{Proc.\ ICML}, 2025 (arXiv:2401.16025).
+\bibitem{huang2022masking}
+S. Huang and S. Onta\~{n}\'{o}n, ``A Closer Look at Invalid Action Masking in Policy Gradient Algorithms,'' \emph{FLAIRS}, vol.~35, 2022.
+\bibitem{brown1951fictitious}
+G. W. Brown, ``Iterative Solution of Games by Fictitious Play,'' 1951.
+\bibitem{balduzzi2019openended}
+D. Balduzzi \emph{et al.}, ``Open-ended Learning in Symmetric Zero-sum Games,'' in \emph{Proc.\ ICML}, 2019.
+\bibitem{vinyals2019alphastar}
+O. Vinyals \emph{et al.}, ``Grandmaster level in StarCraft II using multi-agent reinforcement learning,'' \emph{Nature}, vol.~575, pp.~350--354, 2019.
+\bibitem{kuba2021hatrpo}
+J. G. Kuba \emph{et al.}, ``Trust Region Policy Optimisation in Multi-Agent Reinforcement Learning,'' 2021.
+\end{thebibliography}
+
+\end{document}

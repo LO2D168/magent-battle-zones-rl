@@ -55,6 +55,9 @@ results_B.json
 # can be staged individually with git add -f -- <path>.
 /report/*
 !/report/.gitkeep
+!/report/main_paper/
+!/report/main_eng/
+!/report/support/
 /reports/*/*
 !/reports/*/.gitkeep
 /models/*/*

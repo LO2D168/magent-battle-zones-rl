@@ -1,0 +1,233 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\emergencystretch=1.5em
+\sloppy
+
+\title{\textbf{Tài Liệu Hỗ Trợ Chi Tiết Nhánh Policy-Based MARL}\\
+\large Giải Mã Kiến Trúc CTDE, Tiến Trình 13 Phiên Bản (\texttt{V0} $\rightarrow$ \texttt{V3.0}),\\
+Cách Đọc Đường Cong Huấn Luyện \& Bộ 10 Câu Hỏi Vấn Đáp}
+\author{Dự án \texttt{Battle-Zones} 81v81 -- Lưu hành nội bộ để ôn vấn đáp \& biên tập báo cáo}
+\date{Ngày 10 tháng 12 năm 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+
+\section{Giải mã Kiến trúc \& 5 Khối Code Cốt lõi}
+Toàn bộ đường ống trong \texttt{A\_policy\_based.ipynb} (§§4--7) được xây dựng xoay quanh 5 khối logic liên kết chặt chẽ. Chỉ cần nắm đúng câu hỏi \emph{``Khối này giải quyết vấn đề lý thuyết nào trong Bài giảng 11--12?''}, bạn sẽ làm chủ hoàn toàn bài thuyết trình và vấn đáp.
+
+\subsection{Khối 1: Kiến trúc CTDE (\texttt{MAPPOActor}, \texttt{CentralCritic}, \texttt{ExportActor})}
+\begin{itemize}[leftmargin=1.4em]
+    \item \textbf{Chia sẻ tham số (Parameter Sharing) trên 81 tác tử:} Toàn bộ 81 quân \texttt{Red} dùng chung 1 mạng Actor và 1 mạng Critic. Vì 81 quân có vai trò đồng nhất, chia sẻ tham số giúp thu thập gấp $81\times$ mẫu mỗi bước và tránh chi phí $O(N)$ mạng riêng lẻ (Bài giảng~11).
+    \item \textbf{\texttt{MAPPOActor} (420.661 tham số) \& Vector tâm:} Nhận quan sát cục bộ $(B, 13, 13, 7)$ qua 2 tầng \texttt{Conv2d} khởi tạo trực giao ($\text{gain}=\sqrt{2}$): \texttt{Conv(7$\to$32, k=3, p=1)} và \texttt{Conv(32$\to$32, k=3, s=2, p=1)}, cho tensor $(B, 32, 7, 7) = 1.568$ chiều. Do vị trí đứng hiện tại của tác tử là tâm $(6, 6)$ quyết định trực tiếp việc nên công hay thủ (máu bản thân ở kênh 1--2, vùng đứng hiện tại ở kênh 5--6), ta nối thẳng vector tâm \texttt{obs[:, 6, 6, :]} (7 chiều) tạo thành 1.575 đặc trưng, đưa qua \texttt{Linear(1575, 256) + LayerNorm + ReLU + Linear(256, 21)} ($\text{gain}=0{,}01$).
+    \item \textbf{Tensor Invalid Action Masking trong \texttt{forward()} (\texttt{V2.0+}):} Nếu chỉ che hành động bất hợp pháp trong vòng lặp Python lúc train thì khi gọi \texttt{torch.jit.trace} để xuất file \texttt{.pt}, lớp che sẽ biến mất. Nhờ dùng các buffer chỉ số đăng ký sẵn (\texttt{move\_ids}, \texttt{attack\_ids}, \texttt{midpoint}, \texttt{border\_left}, \texttt{border\_right}, \texttt{long\_move}, \texttt{stay\_mask}), mạng gán \texttt{logit = -1e8} bằng phép toán tensor cho: (i) hướng bắn \texttt{13..20} không có địch ($c_3 \le 0$); (ii) hướng đi \texttt{0..12} (trừ đứng yên \texttt{STAY = 6}) vướng tường ($c_0 > 0$), vướng địch ($c_3 > 0$) hoặc nhảy 2 bước bị tường chắn ở ô giữa/ô cạnh. Nhờ vậy file \texttt{.pt} xuất ra vẫn tự bảo vệ quân mình khi chấm điểm.
+    \item \textbf{\texttt{ExportActor(inv\_temp = 2,5)}:} Vì bộ chấm chuẩn Mục~9 khóa cứng \texttt{TorchPolicy(..., deterministic=False)} (lấy mẫu theo \path{Categorical(logits).sample()}), giữ nguyên entropy huấn luyện cao sẽ làm quân dễ bấm nhầm nước đi dở. \texttt{save\_policy()} chỉ \texttt{deepcopy(model.actor)} (loại hoàn toàn Critic để tuân thủ CTDE) và nhân mọi logit hợp lệ ($>-10^7$) với $\tau^{-1}=2{,}5$ (hạ nhiệt độ Softmax xuống $T=0{,}4$). Cách này ép xác suất nước kém về sát 0 nhưng giữ ngẫu nhiên nhẹ để 81 quân không bị kẹt đội hình như \texttt{argmax}. Điều kiện \texttt{logits > -1e7} đảm bảo không nhân nhầm các hành động đã che ở $-10^8$.
+    \item \textbf{\texttt{CentralCritic} (350.497 tham số) \& \texttt{ValueNorm}:} Chỉ chạy khi train. Hàm \texttt{downsample\_state()} gộp trung bình từng ô $5\times 5$ biến bản đồ toàn cục $(45, 45, 7)$ xuống $(9, 9, 7)$ (giảm $25\times$ chi phí GPU), kết hợp nhánh cục bộ $(13, 13, 7)$ thành giá trị $V(o_i, s)$. Để dập tắt hiện tượng nổ \texttt{vloss} $> 6{,}1$ ở \texttt{V0}, \texttt{ValueNorm} chuẩn hóa mục tiêu theo trung bình trượt EMA ($\beta=0{,}995$), tối ưu Huber loss cắt ngưỡng ($\delta=2{,}0$, \texttt{vf\_clip=0,2}). Lưu ý: khi tính GAE ($\gamma=0{,}99, \lambda=0{,}95$), \emph{bắt buộc} phải \texttt{vnorm.denormalize()} đưa dự đoán Critic về lại thang thưởng gốc trước khi cộng \texttt{buf\_r}, đồng thời nhân \texttt{buf\_m} (active mask) để tác tử đã chết không tạo gradient giả.
+\end{itemize}
+
+\subsection{Khối 2: Tạo hình Phần thưởng (\texttt{Reward Shaping})}
+Từ \texttt{V2.2+} trở đi, môi trường dùng \texttt{step\_reward = -0,005}, \texttt{dead\_penalty = -1,0}, \texttt{attack\_penalty = -0,02}, cộng 3 thành phần định hình trên các tác tử còn sống:
+\begin{enumerate}[leftmargin=1.4em]
+    \item \textbf{Team Spirit ($\tau = 0{,}20$):} $r_t^i \leftarrow 0{,}8\,r_{t,\mathrm{raw}}^i + 0{,}2\,\bar{r}_{t,\mathrm{team}}$ (tính trung bình trên số quân sống \texttt{m.sum()}). Theo Bài giảng~11, dùng thưởng chung hoàn toàn khiến phương sai gradient phình theo $N=81$, còn dùng thưởng cá nhân thuần dễ tạo lối đánh ích kỷ, né hỗ trợ. Mức pha 20\% dung hòa tốt cả hai.
+    \item \textbf{Thế năng tiếp cận địch (\texttt{approach\_coef = 0,05}):} Dựa trên \emph{Potential-Based Reward Shaping}:
+    \begin{equation}
+    r_i^{\mathrm{pot}} = \alpha\big(\gamma\,\Phi(o_{t+1}^i)\,\mathbb{I}[\text{alive\_next}_i] - \Phi(o_t^i)\big), \quad \Phi(o) = \sum_{x,y} o[x,y,3].
+    \end{equation}
+    Quân dâng lên bắt gặp thêm địch nhận thưởng nhỏ, phá vỡ thế thủ nhà 500 bước; biến \texttt{alive\_next} đặt $\Phi_{t+1}=0$ cho quân vừa chết để không cộng thế năng ảo.
+    \item \textbf{Thưởng kết trận (\texttt{win\_bonus = +0,50}):} Cộng $+0{,}50$ cho quân còn sống khi thắng (\texttt{+0,075} nếu hòa).
+\end{enumerate}
+
+\subsection{Khối 3: Lộ trình Đối thủ \& Chống Học Vẹt Bản đồ}
+\begin{itemize}[leftmargin=1.4em]
+    \item \textbf{Competence Gate (\texttt{V1.1+}):} Ban đầu chỉ đấu \texttt{Random}. Chỉ mở khóa Self-Play khi đồng thời thỏa trên 15 trận gần nhất: $\text{win} \ge 0{,}95$, $\text{len} \le 75{,}0$, $\text{entropy} \le 1{,}25$, và đã đấu ít nhất 30 trận \texttt{Random}. Cơ chế này loại bỏ tính phi dừng hỗn loạn ở giai đoạn khởi động lạnh.
+    \item \textbf{\texttt{SelfPlayOpponentPool} + \texttt{NoisyPolicyWrapper} (\texttt{V2.2+}):} Sau mở khóa, tỷ lệ đối thủ mỗi trận là 30\% \texttt{Noisy-H8} (bot \texttt{heuristic\_policy.pt} chạy trên CPU, nhiễu ngẫu nhiên giảm dần $\epsilon_{\mathrm{h8}}: 0{,}30 \to 0{,}15$; xem chi tiết tại \path{support/h8_support/main.tex}), 30\% bản mới nhất \texttt{pool[-1]}, 15\% bản cũ ngẫu nhiên, 25\% \texttt{Random}. Khi kho đầy \texttt{max\_pool = 8}, ta gọi \texttt{self.pool.pop(1)} để \emph{ghim chết \texttt{pool[0]}} (thế hệ biết đánh thắng nhanh đầu tiên) làm mỏ neo chống quên thảm họa (Bài giảng~12). \textbf{Tuyệt đối không dùng \texttt{Staff Base} khi train.}
+    \item \textbf{Zone-Channel Dropout (\texttt{easy\_zone\_dropout = 0,50}, \texttt{V2.3+}):} Chỉ áp dụng khi \texttt{setting == 'easy'}: che kênh địa hình \texttt{5:7} về 0 với xác suất 50\% theo từng tác tử, và lưu chính tensor \texttt{xt} đã che vào \texttt{buf\_o[t]} để công thức $r_t = \pi_\theta(a|o)/\pi_{\mathrm{old}}(a|o)$ tính đúng trên cùng quan sát lúc lấy mẫu.
+\end{itemize}
+
+\subsection{Khối 4: Nâng cấp từ \texttt{MAPPO (PPO-Clip)} sang \texttt{MASPO (SPO)}}
+Theo Bài giảng~11, khi cập nhật đồng thời $N=81$ tác tử với $\epsilon=0{,}2$, dù từng tỷ số đơn $r_{i,t}\in[0{,}8;1{,}2]$ nhưng tỷ số phối hợp $r_t^{\mathrm{joint}}=\prod_{i=1}^{81} r_{i,t}$ dễ mất kiểm soát theo cấp số mũ. \texttt{PPO-Clip} (\texttt{V2.6}) cắt phẳng gradient về 0 ngoài $[0{,}8;1{,}2]$ nên không kéo được $r_t$ về lại gần 1. \texttt{MASPO V3.0} giữ nguyên toàn bộ cấu hình của \texttt{V2.6} nhưng thay bằng \textbf{Simple Policy Optimization (\texttt{spo\_eps = 0,2})}:
+\begin{equation}
+L^{\mathrm{SPO}}(\theta) = \mathbb{E}_t\left[r_t(\theta)\hat{A}_t - \frac{|\hat{A}_t|}{2\epsilon_{\mathrm{spo}}}\big(r_t(\theta)-1\big)^2\right], \quad \text{với } \log r_t \in [-10, 10].
+\end{equation}
+Hạng tử bậc hai tạo lực kéo trơn $\frac{\partial L^{\mathrm{SPO}}}{\partial r_t} = \hat{A}_t - \frac{|\hat{A}_t|}{\epsilon_{\mathrm{spo}}}(r_t - 1)$ giúp giữ tỷ lệ vượt ngưỡng giảm 7,6--12,4 lần và $\text{KL}\le 0{,}0044$.
+
+\subsection{Khối 5: Phanh An toàn Cuối pha (\texttt{Combat-Only Guard})}
+Khi có \texttt{pool} $\ge 3$, $\ge 15$ trận chiến đấu (\texttt{opp != 'random'}) và $\ge 5$ trận \texttt{H8}, Guard chấm điểm checkpoint \emph{thuần trên tập giao tranh}:
+\begin{equation}
+S_{\mathrm{guard}} = W_{\mathrm{combat},15} + 0{,}50\,W_{\mathrm{H8},10} - 0{,}003\,D_{\mathrm{combat},15} - 0{,}0015\max(0, L_{\mathrm{combat},15}-120).
+\end{equation}
+Nếu cuối pha có dấu hiệu dao động \emph{cycling} ($L > 200$, $W < 0{,}50$ hoặc $S_{\mathrm{final}} < S_{\mathrm{best}} - 0{,}10$), hệ thống khôi phục checkpoint Actor tốt nhất trước khi lưu \texttt{.pt}.
+
+\newpage
+
+\section{Nhật ký Tiến hóa Tuần tự 13 Phiên bản (\texttt{V0} $\rightarrow$ \texttt{V3.0})}
+Mỗi phiên bản dưới đây tóm tắt đủ 4 ý phục vụ vấn đáp: \textbf{(1) Thay đổi gì}, \textbf{(2) Kết quả vs.\ Staff Base} (đã quy đổi đồng nhất sang thang \texttt{Score\_B /100} giống báo cáo chính \texttt{main\_paper}), \textbf{(3) Tại sao ra kết quả đó}, và \textbf{(4) Bước điều chỉnh tiếp theo}. *(Ghi chú: từ \texttt{V2.0} đến \texttt{V3.0}, mọi phiên bản đều thắng 100,0\% và đạt 0,00\% quân tử trận trước \texttt{Random}.)*
+
+\begin{enumerate}[leftmargin=1.4em, itemsep=6pt]
+    \item \textbf{\texttt{MAPPO V0} (\texttt{820de6a}, 55,0 phút):}
+    \emph{Thay đổi:} Notebook starter nguyên bản của giảng viên (Critic flatten trần, không \texttt{ValueNorm}, chỉ đấu \texttt{Random}).
+    \emph{Kết quả:} \texttt{E->E} 10,0\% ($\text{Score}_B=15{,}72$), \texttt{H->H} 46,0\% ($\text{Score}_B=46{,}56$), \texttt{E->H} 4,0\% ($\text{Score}_B=10{,}40$).
+    \emph{Tại sao:} Chỉ đánh với quân \texttt{Random} đứng im nên học vẹt di chuyển theo tọa độ; đồng thời \texttt{critic\_loss} nổ lên $>6{,}1$ do không chuẩn hóa return.
+    \emph{Tiếp theo:} Nén trạng thái Critic $9\times 9\times 7$, thêm \texttt{ValueNorm}, \texttt{approach\_coef} và Self-Play.
+
+    \item \textbf{\texttt{MAPPO V1 Pilot} (\texttt{f14641b}, 15,0 phút):}
+    \emph{Thay đổi:} Thêm \texttt{ValueNorm}, mở Self-Play rất sớm (\texttt{it=24}), thêm phạt đứng tách cụm đồng đội.
+    \emph{Kết quả:} 0,0\% thắng ở cả 3 dòng trước \texttt{Staff Base}; ngay cả đánh \texttt{Random} cũng kéo dài tới 322,2 bước.
+    \emph{Tại sao:} Dính lỗi \emph{phi dừng khởi động lạnh} (Bài giảng~12): lúc \texttt{it=24} chính sách $\pi_0$ vẫn chưa biết dứt điểm (\texttt{entropy} 2,74--3,04) nên hai đội ngơ ngác tự đấu tạo nhiễu; ngoài ra phạt tách cụm làm quân ``ôm nhà'' không dám dâng.
+    \emph{Tiếp theo:} Bỏ phạt tụ cụm, thêm \textbf{Competence Gate}, Team Spirit và \texttt{ExportActor(2,5)}.
+
+    \item \textbf{\texttt{MAPPO V1.1 Pilot} (\texttt{8412e40}, 20,0 phút):}
+    \emph{Thay đổi:} Bỏ tụ cụm tĩnh, dùng \textbf{Team Spirit 0,20} + thế năng tiếp cận, mở Self-Play qua Competence Gate (\texttt{it=135} Easy / \texttt{144} Hard), hạ nhiệt độ xuất file \texttt{2,5}.
+    \emph{Kết quả:} \texttt{E->E} \textbf{95,0\%} (chết 44,3\%, $\text{Score}_B=91{,}47$), \texttt{H->H} \textbf{98,0\%} (chết 77,1\%, K/D 1,29, \texttt{len} 80,3, $\text{Score}_B=90{,}62$), \texttt{E->H} \textbf{80,0\%} ($\text{Score}_B=77{,}18$).
+    \emph{Tại sao:} Gate đảm bảo quân phải thành thạo diệt \texttt{Random} trước khi gặp đối thủ di chuyển; hạ nhiệt độ lúc eval giảm hẳn thao tác bắn/đi lỗi.
+    \emph{Tiếp theo:} Thử kéo dài lên 55 phút xem có mạnh hơn nữa không.
+
+    \item \textbf{\texttt{MAPPO V1.1 Formal} (\texttt{256ddcd}, 55,0 phút -- Ablation âm kinh điển):}
+    \emph{Thay đổi:} Giữ nguyên code \texttt{V1.1}, chỉ tăng thời gian lên 55 phút với cửa sổ trượt \texttt{pool.pop(1)} (xóa bản cũ khi đầy \texttt{max\_pool=8}).
+    \emph{Kết quả:} Sụp đổ thảm hại: \texttt{E->E} 0,0\%, \texttt{H->H} 4,0\% (\texttt{len} vọt lên \textbf{380,5} bước, $\text{Score}_B=10{,}33$), \texttt{E->H} 0,0\%.
+    \emph{Tại sao:} Minh họa mẫu mực cho \textbf{Catastrophic Forgetting \& Cycling} (Bài giảng~12): đến phút 35, toàn bộ thế hệ tấn công trực diện bị đẩy khỏi kho, hai bản sao muộn cùng biết ai tiến trước sẽ lỗ máu nên tiến hóa thành đứng rình thả diều hết 380 bước (\emph{Mutual Passivity Drift}).
+    \emph{Tiếp theo:} Thử giữ toàn bộ lịch sử không xóa.
+
+    \item \textbf{\texttt{MAPPO V1.2 History} (\texttt{4357b66}, 30,2 phút):}
+    \emph{Thay đổi:} Kho không xóa + đánh giá nội bộ chọn checkpoint (\texttt{it=492/664}).
+    \emph{Kết quả:} Khôi phục \texttt{H->H} lên \textbf{92,0\%} (\texttt{len} 76,8, $\text{Score}_B=85{,}46$), nhưng \texttt{E->E} 0,0\%, \texttt{E->H} 2,0\%.
+    \emph{Tại sao:} Kho quá lớn lấy mẫu đều làm loãng áp lực tập luyện ở map tĩnh \texttt{Easy}.
+    \emph{Tiếp theo:} Quay lại kho gọn có kiểm soát của \texttt{V1.1} và giải quyết tỷ lệ tử trận còn cao trên Hard (77,1\%) bằng Action Masking.
+
+    \item \textbf{\texttt{MAPPO V2.0 Masking} (\texttt{45aa518}, 20,0 phút):}
+    \emph{Thay đổi:} Nhúng \textbf{Tensor Invalid Action Masking} trực tiếp vào \texttt{MAPPOActor.forward()}.
+    \emph{Kết quả:} \texttt{H->H} \textbf{98,0\%} thắng, tỷ lệ tử trận Hard giảm mạnh từ $77{,}11\% \rightarrow \mathbf{49{,}48\%}$ (\textbf{K/D 2,02}, $\text{Score}_B=93{,}43$); tử trận \texttt{Random} về \textbf{0,00\%} ở cả 3 dòng. Tuy nhiên \texttt{E->H} chỉ đạt 60,0\%.
+    \emph{Tại sao:} Loại bỏ hoàn toàn bắn vào ô trống (-0,02) và đâm tường nên quân giữ máu rất tốt khi giao chiến. Nhưng trên \texttt{Easy}, mạng vẫn học dựa vào vị trí vùng cố định và đánh hơi thận trọng cuối pha (\texttt{len 324,1} trên \texttt{E->H}).
+    \emph{Tiếp theo:} Bổ sung bot \texttt{H8} làm đối thủ mạnh cố định trong pool.
+
+    \item \textbf{\texttt{MAPPO V2.1 H8-Raw} (\texttt{ae47ede}, 30,1 phút):}
+    \emph{Thay đổi:} Đưa bot \texttt{heuristic\_policy.pt} (\texttt{H8}) nguyên bản vào làm 35\% đối thủ sau Gate, giữ \texttt{step\_reward = 0,0}.
+    \emph{Kết quả:} Lần đầu \texttt{H->H} đạt \textbf{100,0\%} thắng (63,5\% chết, K/D 1,57, \texttt{len} 64,1, $\text{Score}_B=93{,}65$), nhưng \texttt{E->E} tụt xuống 75,0\% với độ dài \textbf{500,0 bước}.
+    \emph{Tại sao:} Dính \textbf{General-Sum Trap} (Bài giảng~12): \texttt{H8} quá mạnh ngay khi vừa mở khóa (\texttt{h8\_win=0\%} trên Easy), trong khi \texttt{step\_reward=0} và \texttt{dead\_penalty=-1,0}, nên on-policy PPO tìm ra cân bằng Nash $(B, B)$: bỏ chạy né giao tranh suốt 500 bước để khỏi bị phạt $-1{,}0$.
+    \emph{Tiếp theo:} Làm mềm \texttt{H8} và thêm phạt câu giờ mỗi bước.
+
+    \item \textbf{\texttt{MAPPO V2.2 Noisy-H8} (\texttt{139188d}, 30,0 phút):}
+    \emph{Thay đổi:} Làm mềm \texttt{H8} ($\epsilon_{\mathrm{h8}}: 0{,}30 \to 0{,}15$), đặt \texttt{step\_reward = -0,005}, kèm Guard đa tiêu chí.
+    \emph{Kết quả:} Dập tắt bệnh câu giờ (\texttt{E->E} 95,0\%, \texttt{len} 122,0); \texttt{H->H} đạt \textbf{100,0\% thắng, 100,0\% diệt}, 56,27\% chết, K/D 1,78, \texttt{len} 70,1, $\text{Score}_B = \mathbf{94{,}37}$ (vượt \texttt{VDN-H8 v11} \texttt{93,98}). Nhưng \texttt{E->H} vẫn thấp (56,0\%).
+    \emph{Tại sao:} Khi bản đồ \texttt{Easy} có vùng cố định, CNN tiếp tục học đường tắt (\emph{shortcut learning}) bám theo kênh \texttt{5:7}, nên đem sang \texttt{Hard} bị lệch phân phối.
+    \emph{Tiếp theo:} Thêm Zone-Channel Dropout cho pha \texttt{Easy}.
+
+    \item \textbf{\texttt{MAPPO V2.3 Zone Dropout} (\texttt{dd9ecd4}, 30,0 phút):}
+    \emph{Thay đổi:} Che ngẫu nhiên kênh vùng \texttt{5:7} ($p=0{,}50$) chỉ ở pha \texttt{Easy} (giữ nguyên pha \texttt{Hard}).
+    \emph{Kết quả:} \texttt{E->E} lên \textbf{100,0\%} (chết 45,25\%, K/D 2,16, $\text{Score}_B=95{,}25$), \texttt{H->H} giữ \textbf{100,0\%} ($\text{Score}_B=92{,}89$), và chuyển giao \texttt{E->H} nhảy vọt \textbf{+22,0 pp} lên \textbf{78,0\%} ($\text{Score}_B=75{,}33$).
+    \emph{Tại sao:} 50\% bước bị mất tín hiệu vùng buộc Actor học chiến thuật dựa vào đội hình địch/ta (kênh 0--4), không còn lệ thuộc tọa độ tĩnh trên \texttt{Easy}.
+    \emph{Tiếp theo:} Thử nghiệm kết hợp PFSP kho không xóa (\texttt{V2.4}) xem có giữ được cả đỉnh Hard lẫn Transfer cao hay không.
+
+    \item \textbf{\texttt{MAPPO V2.4 PFSP} (\texttt{8e9960e}, 35,0 phút -- Ablation âm):}
+    \emph{Thay đổi:} Kho không xóa \texttt{max\_pool=64} + lấy mẫu ưu tiên PFSP ($p=2{,}0$) trên nền \texttt{V2.3}, giảm \texttt{latest\_prob} xuống 20\%.
+    \emph{Kết quả:} \texttt{E->E} giữ 100,0\%, nhưng \texttt{H->H} tụt về 92,0\% ($\text{Score}_B=86{,}06$) và \texttt{E->H} rớt xuống 48,0\%.
+    \emph{Tại sao:} Khi đã có \texttt{Noisy-H8} làm mỏ neo chống quên, việc để kho phình lên 16 bản Easy / 31 bản Hard và giảm \texttt{latest\_prob} làm loãng áp lực đối đầu trực tiếp cuối pha.
+    \emph{Tiếp theo:} Quay về nền \texttt{V2.3} sạch (\texttt{max\_pool=8}) và kéo dài pha \texttt{Hard}.
+
+    \item \textbf{\texttt{MAPPO V2.5 25m-Hard} (\texttt{69e6e66}, 37,0 phút):}
+    \emph{Thay đổi:} Quay về \texttt{V2.3} sạch (12p Easy + 25p Hard), tăng trọng số phạt tử trận trong Guard lên $-0{,}004\cdot\text{death}$.
+    \emph{Kết quả:} \texttt{E->E} 100,0\% (\texttt{len} 64,0), \texttt{E->H} lập mốc 86,0\% + 2,0\% hòa ($\text{Score}_B=81{,}48$), nhưng \texttt{H->H} tụt xuống 88,0\% ($\text{Score}_B=81{,}39$).
+    \emph{Tại sao:} \textbf{Phát hiện lỗi bẫy Guard:} Cửa sổ đánh giá của Guard gộp lẫn trận đấu với \texttt{Random} ngay sau khi mở khóa (có tỷ lệ tử trận 0\%), khiến \texttt{best\_score} bị thổi phồng lên $1{,}010$, làm Guard kéo lùi Hard về một checkpoint chưa chín cuối pha.
+    \emph{Tiếp theo:} Tách bỏ \texttt{Random} khỏi công thức chấm Guard.
+
+    \item \textbf{\texttt{MAPPO V2.6 CombatGuard} (\texttt{0ac8143}, 34,0 phút -- Đỉnh Transfer 100\%):}
+    \emph{Thay đổi:} Giữ sạch \texttt{V2.3} (12p Easy + 22p Hard) và sửa thành \textbf{Combat-Only Guard} chỉ chấm trên \texttt{combat\_episodes} (\texttt{opp != 'random'}).
+    \emph{Kết quả:} Thắng 239/240 trận tổng: \texttt{E->E} \textbf{100,0\%} (chết 40,12\%, K/D 2,49, $\text{Score}_B=95{,}96$), \texttt{H->H} 98,0\% (60,40\% chết, K/D 1,65, $\text{Score}_B=92{,}30$), đặc biệt \texttt{E->H} đạt kỷ lục tuyệt đối \textbf{100,0\% thắng (50/50), 38,94\% chết, K/D 2,55, $\text{Score}_B = \mathbf{96{,}03}$}.
+    \emph{Tại sao:} Loại bỏ nhiễu từ \texttt{Random} giúp Guard khôi phục chính xác checkpoint chín trên cả \texttt{Easy} và \texttt{Hard}.
+    \emph{Tiếp theo:} Thử nghiệm nâng cấp 1-biến hàm loss sang SPO.
+
+    \item \textbf{\texttt{MASPO V3.0 (SPO)} (\texttt{4c1b12e}, 34,1 phút -- Đỉnh \texttt{Hard->Hard} 100\%):}
+    \emph{Thay đổi:} Giữ 100\% code của \texttt{V2.6}, chỉ đổi đúng 1 chỗ từ \texttt{PPO-Clip} sang \textbf{Simple Policy Optimization ($L^{\mathrm{SPO}}$, \texttt{spo\_eps=0,2})}.
+    \emph{Kết quả:} Thắng 238/240 trận: \texttt{E->E} \textbf{100,0\%} (100\% diệt, \texttt{len} 52,9, $\text{Score}_B=93{,}57$), \texttt{H->H} lập đỉnh mới nhánh Policy với \textbf{100,0\% thắng, 100,0\% diệt, 50,74\% chết, K/D 1,97, \texttt{len} 50,7, $\text{Score}_B = \mathbf{94{,}93}$} (vượt \texttt{VDN-H8 v11} \texttt{93,98} và bám sát \texttt{QMIX-V2-PE v49} \texttt{95,07} / \texttt{QPLEX V71} \texttt{95,18}), \texttt{E->H} 96,0\% (\texttt{len} 89,2, $\text{Score}_B=90{,}15$).
+    \emph{Tại sao:} Lực kéo bậc hai kiểm soát tích $\prod r_{i,t}$, giảm \texttt{clip\_frac} 7,6--12,4 lần ($\text{KL}\le 0{,}0044$), tăng thông lượng pha Hard từ 667 lên 941 trận trong cùng 1.318s và hội tụ vào lối đánh tốc chiến siêu gọn.
+\end{enumerate}
+
+\newpage
+
+\section{Hướng dẫn Đọc hiểu Chi tiết 4 Bộ Đường cong Huấn luyện}
+Mỗi ảnh kết quả từ Mục~10 gồm 4 đồ thị theo số bước môi trường (\emph{Environment steps}): (1) \textbf{Train win rate (last 10 eps)}, (2) \textbf{Mean episode length (last 10 eps)}, (3) \textbf{Normalized Critic Huber loss}, và (4) \textbf{Policy Entropy} (đường xanh \texttt{easy}, đường cam \texttt{hard}).
+
+\subsection{Mạch chung 3 pha trên đường cong (cần nhớ khi chỉ hình thuyết trình)}
+\begin{itemize}[leftmargin=1.4em]
+    \item \textbf{Pha 1 (0--15k bước, trước Gate):} Đường thắng giữ bằng phẳng ở mức \texttt{1,0}; độ dài trận rơi thẳng đứng từ \texttt{500} xuống \texttt{50}; \texttt{Critic Huber loss} vọt đỉnh lúc mới khởi tạo (~2,0--4,0) rồi bị \texttt{ValueNorm} dập xuống dưới \texttt{0,5}; \texttt{Entropy} giảm đều từ ~2,5 xuống ~1,1--1,3.
+    \item \textbf{Pha 2 (ngay tại điểm mở khóa Gate):} Ngay khi gặp \texttt{Noisy-H8 + Self-Play}, đường thắng rơi từ \texttt{1,0} xuống dao động trong dải \texttt{0,3--1,0}, còn độ dài trận bật lên dải \texttt{100--300} bước. Đây là tín hiệu \textbf{tích cực}: môi trường đối kháng đã có độ khó thực sự, mạng đang học giao chiến dài hơi thay vì đánh với \texttt{Random}.
+    \item \textbf{Pha 3 (nửa cuối pha):} Đường \texttt{win rate} dao động chu kỳ theo nhịp thêm snapshot mới vào kho (\texttt{snapshot\_every = 35}); khi cuối pha có nhịp đẩy độ dài trận lên 250--350 bước (dấu hiệu \emph{cycling} nhẹ của pool nhỏ), \texttt{CombatGuard} sẽ kích hoạt khôi phục điểm cao nhất trước đó.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/fig_v11_curves.png}
+\caption{\textbf{\texttt{MAPPO V1.1} (20 phút, chưa Masking, chưa H8):} Đường \texttt{Entropy} tụt nhanh về dưới 0,7; do chưa có \texttt{H8}, độ dài trận sau Gate giữ khá thấp (~80--150 bước), giúp \texttt{Hard->Hard} đạt 98\% nhưng tỷ lệ tử trận cao (77,1\%) vì không có Action Masking.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/fig_v23_curves.png}
+\caption{\textbf{\texttt{MAPPO V2.3} (30 phút, Masking + Noisy-H8 + Zone Dropout):} Sau khi đưa \texttt{Noisy-H8} vào, đường thắng dao động mạnh quanh 0,4--0,9 và độ dài pha \texttt{Hard} tăng lên ~180--300 bước để học bóc tách đội hình có vùng địa hình thay đổi; nhờ Zone Dropout, \texttt{Easy->Hard} tăng +22 điểm phần trăm lên 78\%.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/fig_v26_curves.png}
+\caption{\textbf{\texttt{MAPPO V2.6} (34 phút, PPO-Clip + Combat-Only Guard):} \texttt{Easy} mở khóa ở \texttt{it=121} (79.232 bước, 612 trận); cuối pha Easy \texttt{Entropy} hạ sâu xuống mức 0,33--0,60 giúp \texttt{mappo\_easy.pt} đánh chắc, kỷ luật (chết 38,94\% khi Transfer). \texttt{Hard} hoàn thành 667 trận (183 trận H8); Guard phục hồi checkpoint \texttt{best\_score = 1,220} (Easy) và \texttt{1,117} (Hard).}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/fig_v30_curves.png}
+\caption{\textbf{\texttt{MASPO V3.0} (34,1 phút, SPO + Combat-Only Guard):} Nhìn vào độ dài đường cam (\texttt{Hard}), \texttt{V3.0} trải đều ở vùng ngắn hơn (thực hiện tới \textbf{941 trận} trong cùng 1.318s so với 667 trận của \texttt{V2.6}). \texttt{Critic Huber loss} duy trì rất thấp (trung bình 0,182), còn \texttt{Easy} giữ \texttt{Entropy} cao hơn ở nửa cuối (trung bình 1,56, min 0,78 vs.\ 1,18, min 0,33 ở \texttt{V2.6}).}
+\end{figure}
+
+\subsection{Bảng đối chứng thông số log \texttt{V2.6} vs.\ \texttt{V3.0}}
+\begin{center}
+\small
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Phiên bản} & \textbf{Pha} & \textbf{Mở Gate (\texttt{it})} & \textbf{\texttt{clip\_frac} (mean / max)} & \textbf{\texttt{approx\_kl} (mean / max)} & \textbf{Số trận (H8)} \\
+\midrule
+\texttt{MAPPO V2.6} & Easy (723,5s) & \texttt{it=121} & 4,73\% / 9,80\% & -- & 612 (150) \\
+                    & Hard (1318,4s) & \texttt{it=114} & 4,76\% / 13,60\% & -- & 667 (183) \\
+\texttt{MASPO V3.0} & Easy (725,5s) & \texttt{it=93} & \textbf{0,38\%} / 3,90\% & 0,0008 / 0,0030 & 618 (146) \\
+                    & Hard (1318,4s) & \texttt{it=102} & \textbf{0,63\%} / 5,30\% & 0,0010 / 0,0044 & \textbf{941 (237)} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Giải mã sâu: Tại sao \texttt{V3.0} đánh nhanh hơn nhưng \texttt{Easy} chết nhiều hơn \texttt{V2.6}?}
+Trước hết, trên \textbf{\texttt{Hard->Hard}}, \texttt{V3.0} \emph{chết ít hơn và K/D cao hơn} \texttt{V2.6} (50,74\% vs.\ 60,40\%, K/D 1,97 vs.\ 1,65). Hiện tượng ``đánh liều, chết nhiều'' chỉ nằm ở \texttt{V3.0 mappo\_easy.pt} (chết 64,3\%--66,1\% vs.\ 38,9\%--40,1\%, dài 52,9 vs.\ 152,8 bước) do 4 cơ chế cộng hưởng:
+\begin{enumerate}[leftmargin=1.4em]
+    \item \textbf{SPO khóa sớm vào cực trị tốc chiến:} \texttt{V3.0} nghiền nát \texttt{Random} quá nhanh nên mở Gate ở \texttt{it=93} (\texttt{len15 = 46,0}, sớm hơn \texttt{it=121, len15=58,0} của \texttt{V2.6}). Vì \texttt{clip\_frac} chỉ còn 0,38\%, bước cập nhật siêu mượt giữ chính sách nằm gọn trong vùng lõm của chiến thuật ``all-in 50 bước'', thay vì dao động sang lối đánh chậm như \texttt{PPO-Clip}.
+    \item \textbf{Động cơ từ chiết khấu $\gamma=0{,}99$:} Thắng ở bước 50 cho giá trị thưởng chiết khấu $\gamma^{50}\cdot 0{,}50 \approx 0{,}30$, cao gấp gần $3\times$ so với thắng ở bước 150 ($\gamma^{150}\cdot 0{,}50 \approx 0{,}11$). Tối ưu gọn của SPO khai thác triệt để chênh lệch này để dứt điểm nhanh, bất chấp hy sinh quân tuyến đầu.
+    \item \textbf{Tỷ lệ phạt trong \texttt{CombatGuard}:} Theo công thức $S_{\mathrm{guard}}$, chết thêm 20\% bị trừ $20\times 0{,}003 = 0{,}06$ điểm---đúng bằng phạt kéo dài trận thêm 40 bước ($40\times 0{,}0015$). Do đó Guard ưu tiên checkpoint Easy đánh ~53 bước miễn thắng 100\%.
+    \item \textbf{Khác biệt địa hình + Entropy:} Trên \texttt{Hard} (vùng ngẫu nhiên), dứt điểm 51 bước không cho địch kịp dùng \texttt{2xHeal} nên giảm tử trận; trên \texttt{Easy} (entropy giữ cao hơn ở nửa cuối: mean 1,56 vs.\ 1,18 của \texttt{V2.6}, kèm dropout 0,50), quân lao lên hơi hỗn loạn nên khi chuyển sang \texttt{Hard} dễ vướng hỏa lực hơn.
+\end{enumerate}
+
+\textbf{Chốt lựa chọn nộp bài:} Trên nhánh Policy-Based, bản chốt chính thức cho Subtask~A là \textbf{\texttt{MASPO V3.0}} (\texttt{4c1b12e}: thắng 100\%/diệt 100\% trên \texttt{Hard->Hard} với $\text{Score}_B = 94{,}93$ trong 50,7 bước) và giữ \textbf{\texttt{MAPPO V2.6}} (\texttt{0ac8143}) làm mốc đối chứng đỉnh chuyển giao ($\text{Score}_B = 96{,}03$ trên \texttt{Easy->Hard}). Đối với \textbf{Subtask~B} mở rộng giữa các nhóm, bản đề xuất ưu tiên toàn đội hiện tại là \textbf{\texttt{QPLEX-DuelingQ V71}} của nhánh Value-Based nhờ toàn thắng 240/240 trận và tỷ lệ tử trận ổn định thấp (\texttt{47,68\%} trên Hard). \emph{Lưu ý đồng bộ:} khi nộp \texttt{V3.0}, biến \texttt{ALG\_NAME} vẫn là \texttt{'mappo'} nên tên file là \texttt{mappo\_*.pt} theo chuẩn starter kit, cần chú thích rõ điểm này trong báo cáo.
+
+\section{Bộ 10 Câu hỏi Vấn đáp Sát Code \& Lý thuyết Bài giảng 11--12}
+\begin{enumerate}[leftmargin=1.4em, itemsep=5pt]
+    \item \textbf{Chứng minh không ăn gian trạng thái toàn cục lúc chấm?} (\texttt{MAPPOActor}, \texttt{save\_policy()}, Cell~17): Lúc train \texttt{CentralCritic} nhận $(9,9,7)$, nhưng \texttt{save\_policy()} chỉ \texttt{deepcopy(model.actor)} bọc \texttt{ExportActor} rồi \texttt{torch.jit.trace} với input cục bộ $(2,13,13,7)$. Cell~17 nạp lại file \texttt{.pt} trên CPU kiểm tra nhận $(81,13,13,7) \to (81,21)$.
+    \item \textbf{Vì sao viết Action Masking bằng tensor trong \texttt{forward()}? Các buffer \texttt{midpoint/border\_left/border\_right} làm gì?}: Viết ở vòng lặp Python sẽ mất khi export TorchScript; viết bằng tensor + \texttt{register\_buffer} đưa mask vào thẳng file \texttt{.pt} bảo vệ cả lúc thi (giảm chết Hard $77{,}1\%\to 49{,}5\%$). Các buffer \path{midpoint/border_left/border_right} kiểm tra nhảy 2 ô không nhảy xuyên qua tường biên.
+    \item \textbf{\texttt{ExportActor} nhân 2,5 làm gì? Vì sao không dùng \texttt{argmax} và phải có \texttt{logits > -1e7}?}: Bộ chấm cố định \texttt{deterministic=False}. Nhân 2,5 ($T=0{,}4$) làm sắc nét xác suất nước tốt nhưng giữ ngẫu nhiên tránh kẹt đội hình như \texttt{argmax}; điều kiện \texttt{>-1e7} tránh nhân các hành động bất hợp pháp đang bị gán \texttt{-1e8}.
+    \item \textbf{Vì sao nén Critic xuống $(9,9,7)$ và phải gọi \texttt{vnorm.denormalize()} trước GAE?}: Pooling $5\times 5$ giảm $25\times$ chi phí GPU; \texttt{ValueNorm} tránh nổ \texttt{vloss=6,1} ở \texttt{V0}. GAE cộng trực tiếp với phần thưởng gốc \texttt{buf\_r} nên bắt buộc \texttt{denormalize} về cùng thang đo trước rồi mới cập nhật \texttt{vnorm.update()}.
+    \item \textbf{Giải thích thế năng tiếp cận và biến \texttt{alive\_next}?}: Là kỹ thuật \emph{Potential-Based Shaping} $\alpha(\gamma\Phi(s')-\Phi(s))$ thúc đẩy tiến công; \texttt{alive\_next} đặt $\Phi(s')=0$ cho quân vừa chết ở bước $t$ để tránh nhận thế năng ảo.
+    \item \textbf{Vì sao chỉ Zone Dropout ở \texttt{Easy} và lưu \texttt{xt} đã che vào \texttt{buf\_o[t]}?}: \texttt{Easy} có vùng cố định dễ học vẹt tọa độ (transfer chỉ 56\% ở \texttt{V2.2}), \texttt{Hard} tự ngẫu nhiên hóa nên không cần che. Phải lưu \texttt{xt} đã che vào \texttt{buf\_o[t]} để tỷ số $\pi_\theta(a|o)/\pi_{\mathrm{old}}(a|o)$ tính đúng trên cùng một quan sát $o$ lúc lấy mẫu.
+    \item \textbf{Vì sao gọi \texttt{pool.pop(1)} thay vì \texttt{pop(0)} và làm mềm \texttt{H8}?}: \texttt{pop(1)} ghim chặt \texttt{pool[0]} (thế hệ biết đánh thắng nhanh đầu tiên) làm mỏ neo chống \emph{Catastrophic Forgetting} (bài học sụp từ 98\% xuống 4\% ở \texttt{V1.1-Long}); làm mềm \texttt{H8} ($0{,}30\to 0{,}15$) tránh \emph{General-Sum Stalling} 500 bước ở \texttt{V2.1}.
+    \item \textbf{Đổi sang \texttt{SPO} giải quyết điểm yếu nào của \texttt{MAPPO} trong Bài giảng~11?}: \texttt{MAPPO} chỉ clip từng $r_{i,t}$ riêng lẻ trong khi tỷ lệ phối hợp là tích $\prod_{i=1}^{81} r_{i,t}$ dễ bùng nổ; đạo hàm \texttt{PPO-Clip} bằng 0 ngoài biên nên không kéo $r_t$ về 1. \texttt{SPO} thêm hình phạt bậc hai kéo trơn $r_t$ về vùng tin cậy, giảm \texttt{clip\_frac} 7,6--12,4 lần và giữ $\text{KL}\le 0{,}0044$.
+    \item \textbf{\texttt{CombatGuard} rollback ở cuối pha có vi phạm luật đánh giá không?}: Không hề vi phạm vì chỉ đọc thống kê nội bộ \texttt{combat\_episodes} và \texttt{h8\_episodes}, tuyệt đối không chạm \texttt{base\_policy\_hard.pt}. Rollback phản ánh đúng dao động \emph{cycling} cuối pha của Self-play trên kho nhỏ \texttt{max\_pool=8}, và việc tách riêng trận giao tranh ở \texttt{V2.6+} đã sửa lỗi phồng điểm từ \texttt{Random} ở \texttt{V2.5}.
+    \item \textbf{5 điểm yếu lớn nhất còn tồn tại từ góc nhìn Bài giảng 11--12?}: (1) Thiếu đa dạng chiến lược (chỉ 1 dòng tiến hóa + \texttt{H8}, chưa có Exploiter/League dễ ``all-in''); (2) Bẫy General-Sum từ reward shaping; (3) Vẫn dao động cuối pha phải dùng Guard; (4) Chưa có bộ nhớ GRU cho Dec-POMDP và cập nhật đồng thời chưa có bảo chứng $\varepsilon$-Nash như \texttt{HAPPO/HATRPO}; (5) Mới chạy 1 cặp seed train (123/456) trong 34/60 phút.
+\end{enumerate}
+
+\end{document}
+

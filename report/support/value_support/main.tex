@@ -1,0 +1,183 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\emergencystretch=1.5em
+\sloppy
+
+\title{\textbf{Tài Liệu Hỗ Trợ Chi Tiết Nhánh Value-Based MARL}\\
+\large Chuỗi 10 Phiên bản Cốt lõi: \texttt{01-V4} $\rightarrow$ \texttt{02-V5a} $\rightarrow$ \texttt{03-VDN-H8} $\rightarrow$ \texttt{04-VDN-H8-S} $\rightarrow$ \texttt{05-QMIX-H8}\\
+$\rightarrow$ \texttt{06-QMIX-H8-V2-PE} $\rightarrow$ \texttt{07-QPLEX-base} $\rightarrow$ \texttt{08-QPLEX-EMA} $\rightarrow$ \texttt{09-QPLEX-ActionHeads} $\rightarrow$ \textbf{\texttt{10-QPLEX-DuelingQ-v71}}}
+\author{Dự án \texttt{Battle-Zones} 81v81 -- Tài liệu Ôn tập \& Vấn đáp Nhánh Value-Based}
+\date{Ngày 10 tháng 12 năm 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+
+\section{Nguyên lý IGM \& Cây Tiến hóa 10 Mốc Cốt lõi}
+
+\subsection{Tại sao Value-Based cần IGM trong \texttt{Battle-Zones} 81v81?}
+Nếu dùng một mạng duy nhất định giá hành động chung $Q_{\mathrm{tot}}(s, \boldsymbol{a})$, không gian đầu ra là $21^{81} > 10^{107}$ -- bất khả thi để tính $\arg\max$. Toàn bộ nhánh Value-Based dựa trên nguyên lý \textbf{Individual--Global--Max (IGM)}:
+\begin{equation}
+\arg\max_{\boldsymbol{a}} Q_{\mathrm{tot}}(s, \boldsymbol{a}) = \Big(\arg\max_{a_1} Q_1(o_1, a_1), \dots, \arg\max_{a_{81}} Q_{81}(o_{81}, a_{81})\Big).
+\end{equation}
+Khi thỏa IGM, lúc thi đấu độc lập chỉ cần một mạng \texttt{AgentQ} dùng chung cho cả 81 quân: mỗi quân tự nhìn $o_i \in \mathbb{R}^{13\times 13\times 7}$ và chọn $\arg\max_{a_i} Q_i(o_i, a_i)$ với chi phí $O(81 \times 21)$.
+
+\subsection{Cây Tiến hóa 10 Phiên bản Chính thức (cộng \texttt{VDN V0} và \texttt{H8})}
+Từ baseline khởi đầu \texttt{VDN V0} của khóa học (Random-only, thắng 0\% trước \texttt{Staff Base} trên E/H), nhánh Value-Based chọn lọc ra \textbf{10 phiên bản tiêu biểu} trải qua 3 tầng nâng cấp rõ rệt (riêng cơ chế code chi tiết của bot luật \texttt{H8} được tách giải thích riêng trong tài liệu \path{support/h8_support/main.tex}):
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Giai đoạn Học cá nhân \& Ràng buộc \texttt{H8} (\texttt{01-V4} $\rightarrow$ \texttt{02-V5a}):}
+    Từ mạng cá nhân \texttt{01-V4 (v8)} thêm gợi ý \texttt{H8} (nhưng chưa có \texttt{Q23}, chưa có TD đội, đạt \texttt{24,26} trên Hard), sang thiết kế \texttt{02-V5a} bổ sung bộ 23 đặc trưng theo hành động \texttt{Q23}, đầu phụ dự đoán rủi ro (\texttt{0,2}) và loss biên theo tập $L_{\mathrm{H8}}$ (\texttt{0,5}).
+    \item \textbf{Giai đoạn Chuyển TD Đội \& Mixer Đơn điệu (\texttt{03-VDN-H8-v11} $\rightarrow$ \texttt{04-VDN-H8-S-v34} $\rightarrow$ \texttt{05-QMIX-H8-v35} $\rightarrow$ \texttt{06-QMIX-H8-V2-PE-v49}):}
+    Chuyển sang cộng TD toàn đội (\texttt{03-v11}, bật từ \texttt{24,26} lên \texttt{93,98}), cộng thêm giá trị nền $b(s,c)$ (\texttt{04-v34}), nâng lên trộn phi tuyến đơn điệu \texttt{QMIX} (\texttt{05-v35}) và hypernetwork bất biến hoán vị (\texttt{06-v49}, đạt \textbf{95,07} Hard).
+    \item \textbf{Giai đoạn Phân rã Advantage \texttt{QPLEX} \& Bản chốt (\texttt{07-base-v59} $\rightarrow$ \texttt{08-EMA-v69} / \texttt{09-ActionHeads-v76} / \textbf{\texttt{10-DuelingQ-v71}}):}
+    Đổi mixer sang \texttt{QPLEX} để đạt IGM đầy đủ trên cùng lịch chuẩn \texttt{H50Self50} (\texttt{07-v59}), rồi rẽ nhánh thử EMA target (\texttt{08-v69}), 4 đầu Softmax mixer (\texttt{09-v76}) và chốt ở \textbf{\texttt{10-QPLEX-DuelingQ-v71}} với thành tích bất bại \textbf{240/240 trận Subtask A}.
+\end{enumerate}
+
+\section{Giải mã \texttt{AgentQ (Q23)} \& Ba vai trò của \texttt{H8} trong Value-Based}
+
+\subsection{Kiến trúc Mạng \texttt{AgentQ} (\texttt{Q23})}
+Kế thừa từ \texttt{IQL-0-F} lên thiết kế \texttt{02-V5a}, mạng \texttt{AgentQ} kết hợp hai luồng thông tin cho từng hành động $a \in \{0,\dots,20\}$:
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Luồng Không gian (CNN 32 chiều):} Xử lý ảnh crop cục bộ $(13,13,7)$ qua các tầng \texttt{Conv2d} ($7\to 16\to 32$).
+    \item \textbf{Luồng Đặc trưng Tương đối theo Hành động (\texttt{Q23}):} Với mỗi nước đi dự kiến $a$, tính vector 23 chiều mô tả hình học ô đích (là di chuyển hay tấn công, có ô \texttt{2xHeal} Xanh / \texttt{0xHeal} Đỏ không, số đồng minh vây quanh hỗ trợ, số địch tiếp xúc, hướng rút lui an toàn và thế bất lợi HP địch--ta $r = \max(0, E-F)/(0{,}1+E+F)$ cùng biến thiên $\Delta r$).
+    \item \textbf{Hai đầu ra trên MLP $55\to 32$:} Đầu hiệu chỉnh Q (\emph{zero-initialized}) giúp lúc đầu bám mượt theo tiên nghiệm rồi mới tinh chỉnh, và đầu phụ dự đoán rủi ro (\texttt{risk\_loss\_weight = 0,2}) rèn biểu diễn lớp ẩn.
+\end{itemize}
+
+\subsection{Ba vai trò của Bot \texttt{H8} (Tách biệt khỏi Lúc Thi đấu)}
+Trong lúc huấn luyện trên CPU, Value-Based gọi hàm nội bộ \path{heuristic_policy.m.score_actions(obs)} để lấy vector 21 điểm thô của \texttt{H8} phục vụ 3 việc:
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Đối thủ có cấu trúc:} Theo lịch chuẩn \textbf{\texttt{H50Self50}} (50\% trận đấu \texttt{H8} + 50\% trận đấu live self-play).
+    \item \textbf{Khám phá Thích nghi ($\epsilon_i$):} Dùng độ bất lợi $r$ và độ tự tin $g = Q_{(1)} - Q_{(2)}$ ($u=e^{-g/0{,}25}$, $d=2^{-t/1000}$):
+    \begin{equation}
+    \epsilon_i = 0{,}08 + 0{,}92\big[d + (1-d)(0{,}12\,u + 0{,}18\,r)\big],
+    \end{equation}
+    trong đó 70\% xác suất lấy từ phân phối gợi ý ưu tiên tập đỉnh $\mathcal{H}_i$ của \texttt{H8} (trộn theo Softmax của $Q$ hiện tại và kiểm tra nước rút lui \texttt{retreat\_candidates}), 30\% còn lại phân bổ đều (sàn $\ge 1{,}43\%$/nước).
+    \item \textbf{Ràng buộc Biên theo Tập (\texttt{V5a+} Set-Margin Loss):} Áp hệ số $0{,}5$ với lề $m = 0{,}2$:
+    \begin{equation}
+    L_{\mathrm{H8},i} = t_i \max\!\Big(0,\; m + \max_{a\notin \mathcal{H}_i} Q_i(o_i,a) - \max_{a\in \mathcal{H}_i} Q_i(o_i,a)\Big).
+    \end{equation}
+    Khi \texttt{H8} nhận thấy nhiều nước tốt ngang nhau trong $\mathcal{H}_i$, chỉ cần nước tốt nhất trong $\mathcal{H}_i$ vượt mọi nước ngoài tập ít nhất $0{,}2$ thì loss bằng 0, cho phép mạng Q vượt lên trên chính giáo viên \texttt{H8}. Độ tin cậy $t_i$ tự giảm nếu hành động \texttt{H8} mâu thuẫn với hướng rút lui an toàn khi yếu thế.
+\end{enumerate}
+
+\textbf{Cấu hình Replay \& Tối ưu phần cứng (Kaggle Tesla T4):} Double DQN dùng \emph{Joint State Replay Buffer} dung lượng \texttt{512} bước đội (chứa cả 81 quân mỗi bước dưới định dạng FP16 để tiết kiệm băng thông), \texttt{batch = 4}, \texttt{warmup = 64}, Adam \texttt{lr = 2e-4}, $\gamma = 0{,}99$, cập nhật mỗi 4 bước môi trường, đồng bộ mạng đích mỗi 150 updates, tính TD Smooth L1 bằng FP32. Khi xuất model \texttt{.pt}, actor gán logit \texttt{25} cho nước $\arg\max$ và \texttt{0} cho các nước khác.
+
+\section{So sánh Toán học Ba Họ Mixer (\texttt{VDN} $\to$ \texttt{QMIX-PE} $\to$ \texttt{QPLEX V71})}
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{\texttt{03-VDN-H8-v11} \& \texttt{04-VDN-H8-S-v34}:}
+    Mốc \texttt{v11} chứng minh sức mạnh của TD đội: $Q_{\mathrm{tot}} = \frac{1}{81}\sum_i m_i Q_i$ và $r_{\mathrm{team}} = \frac{1}{81}\sum_i r_i$, kéo \texttt{Hard} từ \texttt{24,26} (\texttt{01-V4}) lên \textbf{93,98}. Sang \texttt{04-VDN-H8-S-v34} (dùng lịch \texttt{H50Self50}), việc cộng thêm giá trị nền $b(s, c)$ đọc trạng thái $45\times 45\times 7$ giúp tách bạch phần giá trị thế trận chung khỏi $Q_i$ từng quân, kéo \texttt{E}$\rightarrow$\texttt{E} lên \textbf{94,56} (giảm tử trận trên Easy từ \texttt{65,12\%} xuống \textbf{54,38\%}).
+
+    \item \textbf{\texttt{05-QMIX-H8-v35} \& \texttt{06-QMIX-H8-V2-PE-v49}:}
+    \texttt{v35} dùng hypernetwork sinh trọng số dương $W_1, W_2 = \mathrm{softplus}(\cdot)$ đảm bảo điều kiện đơn điệu $\partial Q_{\mathrm{tot}} / \partial Q_i \ge 0$, nâng \texttt{E}$\rightarrow$\texttt{H} lên \textbf{94,83}. Mốc \textbf{\texttt{06-V2-PE-v49}} cải tiến sâu vào cấu trúc hypernetwork: thay vì sinh ma trận phẳng từ vector state gộp, \texttt{V2-PE} tạo hàng trọng số $W_{1,i}$ theo nguyên lý \textbf{bất biến hoán vị (\emph{Permutation-Equivariant})}, khiến đóng góp của mỗi quân phụ thuộc linh hoạt vào ngữ cảnh riêng của từng slot quân sống. Nhờ vậy \texttt{v49} giảm tỷ lệ tử trận trên \texttt{Hard} xuống còn \textbf{49,26\%} (\texttt{H}$\rightarrow$\texttt{H} đạt \textbf{95,07}, K/D \textbf{2,03}, chỉ mất \texttt{52,0} bước).
+
+    \item \textbf{\texttt{07-QPLEX-base-v59} \& Ba nhánh Thử nghiệm (\texttt{EMA v69}, \texttt{ActionHeads v76}, \texttt{DuelingQ v71}):}
+    Mọi hàm đơn điệu \texttt{QMIX} đều bị giới hạn khi hai quân cần đổi thứ tự lựa chọn ở trạng thái đối xứng/hy sinh phi đơn điệu. \texttt{QPLEX} khắc phục bằng phân rã advantage song công lọc mặt nạ quân sống $m_i$:
+    \begin{equation}
+    Q_{\mathrm{tot}} = b(s,c) + \frac{1}{81}\sum_i m_i V_i + \frac{1}{81}\sum_i m_i \lambda_i(s,c,\boldsymbol{a})\, A_i, \qquad V_i=\max_{a_i}Q_i,\;\; A_i=Q_i-V_i \le 0.
+    \end{equation}
+    Với $\lambda_i = \mathrm{softplus}(z_i) + 10^{-4} > 0$ phụ thuộc embedding hành động bản thân và trung bình hành động đội, cực đại $Q_{\mathrm{tot}}$ trùng khít hoàn toàn với cực đại cục bộ ($A_i=0\;\forall i$) mà không bó buộc tính đơn điệu của $Q_{\mathrm{tot}}$ theo từng biến $Q_i$. Từ nền \textbf{\texttt{07-QPLEX-base v59}} (\texttt{94,94 / 94,94 / 95,03}), ba biến thể tiếp theo trả lời ba câu hỏi thiết kế cụ thể:
+    \begin{itemize}[leftmargin=1.5em]
+        \item \emph{\texttt{08-QPLEX-EMA v69} (54,9p, 25/30):} Đổi hard target sync 150 bước thành Polyak EMA ($\tau = 2/151$, khớp trễ trung bình 74,5 bước). Kết quả giữ quân tốt hơn ở \texttt{Hard} (\textbf{95,12}, tử trận \texttt{48,27\%}) dù chạy ít hơn 5 phút, nhưng mục tiêu trượt êm làm điểm \texttt{Easy} và \texttt{Transfer} thấp hơn \texttt{v59} (\texttt{93,77 / 93,52}).
+        \item \emph{\texttt{09-QPLEX-ActionHeads v76} (59,9p, 25/35):} Mở rộng mixer $\lambda_i$ từ 1 đầu thành 4 đầu phụ thuộc hành động trộn qua cổng Softmax theo trạng thái. Tuy tăng tốc kết thúc trận \texttt{Hard} xuống còn \textbf{55,5} bước (\texttt{94,97}), chi phí học bộ cổng 4 đầu khiến \texttt{Easy} sụt mạnh còn \texttt{92,75} (chết \texttt{71,98\%}).
+        \item \emph{\textbf{\texttt{10-QPLEX-DuelingQ v71}} (59,9p, 25/35 -- Bản chốt):} Giữ nguyên mixer nhẹ của \texttt{v59}, chỉ tách đầu \texttt{AgentQ} thành $Q_i(o_i,a) = V_i^{\mathrm{actor}}(o_i) + u_i(o_i,a) - \frac{1}{21}\sum_{a'} u_i(o_i,a')$ (+ đúng \textbf{129 tham số}). Nhờ tách giá trị tình huống $V_i^{\mathrm{actor}}$ ngay tại tác tử, \texttt{V71} giảm được 95 lượt quân tử trận trên Hard so với \texttt{v59}, thắng 240/240 trận Subtask~A (\texttt{H}$\rightarrow$\texttt{H} \textbf{95,18}, tử trận \textbf{47,68\%}, K/D \textbf{2,09}; \texttt{E}$\rightarrow$\texttt{H} \textbf{95,15}, K/D \textbf{2,06}).
+    \end{itemize}
+\end{enumerate}
+
+\section{Bảng Đối chứng Số liệu Đầy đủ Cả 10 Mốc Trước \texttt{Staff Base}}
+
+Bảng~\ref{tab:val10_full} đối chiếu chi tiết toàn bộ 10 phiên bản trong cây phát triển Value-Based cùng điểm xuất phát \texttt{VDN V0} (dữ liệu chuẩn trích trực tiếp từ các file \texttt{runs/*/manifest.json}, thang $\text{Score}_B / 100$).
+
+\begin{table}[h]
+\centering
+\caption{Kết quả Đầy đủ Chuỗi 10 Mốc Value-Based trước \texttt{Staff Base} (Kaggle T4, thang \texttt{Score\_B /100})}
+\label{tab:val10_full}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccc}
+\toprule
+\textbf{Mốc / Run} & \textbf{Tg (E/H)} & \textbf{E$\rightarrow$E (Score / D\% / L)} & \textbf{H$\rightarrow$H (Score / D\% / L)} & \textbf{E$\rightarrow$H (Score / D\% / L)} & \textbf{K/D H$\rightarrow$H} & \textbf{Ghi chú chính} \\
+\midrule
+\texttt{VDN V0} & 55,0p (25/30) & 8,52 / 17,0\% / 500b & 7,03 / 31,0\% / 450b & 18,61 / 34,9\% / 465b & 0,04 & Starter gốc; không thắng được Staff trên E/H \\
+\texttt{01-V4} (\texttt{v8}) & 54,9p (25/30) & 17,51 / 95,2\% / 391b & 24,26 / 62,9\% / 500b & 19,88 / 87,4\% / 386b & 0,72 & Individual DDQN + H8; chưa có Q23 \& TD đội \\
+\texttt{02-V5a} (\texttt{V5a-Q23}) & \textit{Thiết kế} & -- & -- & -- & -- & Đưa vào \texttt{Q23} + risk ($0{,}2$) + $L_{\mathrm{H8}}$ ($0{,}5$) \\
+\texttt{03-VDN-H8-v11} & 54,9p (25/30) & 93,49 / 65,1\% / 44,1b & 93,98 / 60,2\% / 58,7b & 93,54 / 64,4\% / 63,6b & 1,66 & Bước nhảy TD đội ($+69{,}7$ điểm Hard) \\
+\texttt{04-VDN-H8-S-v34} & 54,9p (25/30) & 94,56 / 54,4\% / 44,5b & 93,93 / 60,7\% / 44,8b & 94,57 / 54,4\% / 44,9b & 1,65 & + Baseline $b(s,c)$ trên lịch \texttt{H50Self50} \\
+\texttt{05-QMIX-H8-v35} & 54,9p (25/30) & 94,41 / 55,3\% / 137b & 93,87 / 60,9\% / 90,3b & 94,83 / 51,5\% / 109b & 1,64 & Mixer phi tuyến đơn điệu \texttt{softplus} \\
+\texttt{06-QMIX-V2-PE-v49} & 54,9p (25/30) & 94,89 / 51,1\% / 44,8b & \textbf{95,07} / \textbf{49,3\%} / 52,0b & 94,76 / 52,2\% / 73,1b & \textbf{2,03} & Hypernetwork bất biến hoán vị (\texttt{PE}) \\
+\texttt{07-QPLEX-base-v59} & 59,9p (25/35) & \textbf{94,94} / \textbf{49,0\%} / 273b & 94,94 / 50,0\% / 118b & 95,03 / 49,4\% / 88,2b & 1,99 & Trộn advantage $\lambda_i A_i$ IGM tổng quát \\
+\texttt{08-QPLEX-EMA-v69} & 54,9p (25/30) & 93,77 / 62,3\% / 43,4b & \textbf{95,12} / 48,3\% / 137b & 93,52 / 64,7\% / 63,3b & 2,06 & Target mềm EMA ($\tau=2/151$) \\
+\texttt{09-QPLEX-ActionHeads-v76} & 59,9p (25/35) & 92,75 / 72,0\% / 183b & 94,97 / 50,3\% / \textbf{55,5b} & 93,42 / 65,6\% / 91,2b & 1,99 & Mixer 4 đầu hành động + cổng Softmax \\
+\textbf{\texttt{10-QPLEX-DuelingQ-v71}} & 59,9p (25/35) & 94,89 / 50,6\% / 112b & \textbf{95,18} / \textbf{47,7\%} / 142b & \textbf{95,15} / \textbf{48,4\%} / \textbf{61,1b} & \textbf{2,09} & \textbf{Bản chốt}: tách $V_i^{\mathrm{actor}}$ (+129 params) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Phân tích Đường cong Huấn luyện (\texttt{v49}, \texttt{v59} và \texttt{QPLEX V71})}
+
+Ba đồ thị huấn luyện dưới đây (Hình~\ref{fig:val_v49}--\ref{fig:val_v71}) thể hiện đồng thời 3 đường cong (\texttt{Train win rate}, \texttt{Train death \%} trong 10 ván gần nhất và \texttt{Optimization loss}) trên pha \texttt{easy} (xanh) và \texttt{hard} (cam).
+
+\subsection{Giải mã Nghịch lý Off-Policy: Thắng khi Train về 0,0 nhưng Thắng 100\% \texttt{Staff Base}}
+Điểm gây thắc mắc nhất khi vấn đáp là tại sao trong cả 3 biểu đồ của \texttt{v49}, \texttt{v59} và \texttt{V71}, tỷ lệ thắng khi train chỉ đạt đỉnh \texttt{0,45--0,75} ở 4.000--5.000 bước đầu rồi giảm hẳn về \texttt{0,0} (tử trận gần \texttt{100\%}), trong khi chấm với \texttt{Staff Base} lại thắng trọn 120/120 trận:
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Chính sách thu mẫu ($\pi_b$) $\ne$ Chính sách thi đấu ($\pi^*$):} Theo lịch \texttt{H50Self50} (0\% \texttt{Random}, 50\% \texttt{H8} không nhiễu + 50\% chính nó ở chế độ greedy không nhiễu), đội \texttt{Red} lúc thu mẫu luôn bật khám phá $\epsilon_i \ge 0{,}08$ (trong đó 30\% chọn đều ngẫu nhiên).
+    \item \textbf{Pha đầu (0--5k bước):} Bản \texttt{live self-play} của \texttt{Blue} còn rất non, trong khi \texttt{Red} tận dụng 70\% gợi ý từ \texttt{H8} ($d=2^{-t/1000}$) nên \texttt{Red} thắng được 45\%--75\% (chỉ chết ~41\%--70\%).
+    \item \textbf{Sau 5k bước:} Khi mạng Q đã học thành thục, một đội \texttt{Red} có 8\% bước đi nhiễu ngẫu nhiên đấu với bản sao \emph{greedy thuần túy} của chính nó (hoặc \texttt{H8} thuần) gần như luôn chịu thua ~100\% ván tập (chỉ lóe lên vài nhịp \texttt{0,10} tại ~13k/71k trên \texttt{V71 Easy} hay ~26k/69k trên \texttt{v49 Hard}). Nhưng chính dữ liệu chịu áp lực tối đa này giúp cập nhật giá trị $Q$ cực chuẩn để khi tắt $\epsilon$ lúc đánh giá chính thức, mạng greedy đạt đỉnh 100\% thắng.
+\end{enumerate}
+
+\subsection{Đối chiếu Độ mượt \texttt{Optimization loss} Giữa 3 Phiên bản}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{\texttt{06-QMIX-H8-V2-PE-v49} (Hình~\ref{fig:val_v49}):} Đạt đỉnh thắng đầu cao nhất (~0,75 trên Easy, ~0,70 trên Hard), loss khởi đầu ~0,092 và giảm về dải \texttt{0,00--0,03}.
+    \item \textbf{\texttt{07-QPLEX-base-v59} (Hình~\ref{fig:val_v59}):} Do đổi sang phân rã advantage phi tuyến không bị bó đơn điệu, loss bật đỉnh cao nhất ở pha đầu Hard (\texttt{~0,117} quanh 18k bước) trước khi lắng xuống \texttt{0,00--0,03}.
+    \item \textbf{\texttt{10-QPLEX-DuelingQ-v71} (Hình~\ref{fig:val_v71}):} Nhờ tách riêng $V_i^{\mathrm{actor}}(o_i)$, đường \texttt{Optimization loss} giữ biên độ ổn định nhất toàn nhánh: đỉnh khởi tạo chỉ \texttt{~0,08} và dao động hẹp ở \texttt{0,00--0,03} (trừ một nhịp \texttt{~0,048} ở cuối pha Hard ~108k bước), lý giải trực tiếp việc \texttt{V71} giảm được 95 ca tử trận so với \texttt{v59}.
+\end{itemize}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.96\linewidth]{figures/fig_qmix_v49_curves.png}
+\caption{Đường cong huấn luyện \texttt{06-QMIX-H8-V2-PE-v49} (\texttt{H50Self50}).}
+\label{fig:val_v49}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.96\linewidth]{figures/fig_qplex_v59_curves.png}
+\caption{Đường cong huấn luyện \texttt{07-QPLEX-base-v59} (\texttt{H50Self50}).}
+\label{fig:val_v59}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.96\linewidth]{figures/fig_qplex_v71_curves.png}
+\caption{Đường cong huấn luyện bản chốt \texttt{10-QPLEX-DuelingQ-v71} (\texttt{H50Self50}).}
+\label{fig:val_v71}
+\end{figure}
+
+\section{Bộ Câu hỏi Vấn đáp Trọng tâm Nhánh Value-Based}
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Hỏi: Tại sao trong đường cong train Value-Based, tỷ lệ thắng lại về \texttt{0,0} và chết \texttt{99\%} mà chấm \texttt{Staff Base} vẫn thắng 100\%?}\\
+    \emph{Trả lời:} Vì Value-Based huấn luyện off-policy dưới lịch \texttt{H50Self50} (0\% \texttt{Random}): quân tập \texttt{Red} phải giữ nhiễu khám phá $\epsilon_i \ge 0{,}08$ trong khi đối thủ \texttt{Blue} là bản sao \emph{greedy không nhiễu} của chính nó hoặc \texttt{H8} không nhiễu. Ở game 81v81, bên chịu nhiễu chắc chắn thua bên thuần greedy khi cả hai đã mạnh, nhưng khi tắt $\epsilon$ lúc đánh giá thì mạng greedy áp đảo 100\% trước \texttt{Staff Base}.
+    \item \textbf{Hỏi: Điều gì giúp điểm nhảy từ \texttt{24,26} (\texttt{01-V4}) lên \texttt{93,98} (\texttt{03-VDN-H8-v11})?}\\
+    \emph{Trả lời:} Đó là kết hợp ba nâng cấp liền mạch qua \texttt{02-V5a $\to$ 03-v11}: (i) đặc trưng theo từng nước đi \texttt{Q23} + đầu risk, (ii) loss biên theo tập $L_{\mathrm{H8}}$ giúp giữ nước đi chiến thuật hợp lý mà không ép bắt chước cứng, và (iii) quan trọng nhất là đổi từ TD cá nhân rời rạc sang \textbf{TD toàn đội} ($Q_{\mathrm{tot}} = \frac{1}{81}\sum m_i Q_i$) để giải quyết credit assignment chung.
+    \item \textbf{Hỏi: Tại sao nhánh lại nhảy từ \texttt{QMIX-V2-PE v49} (\texttt{95,07}) sang \texttt{QPLEX}?}\\
+    \emph{Trả lời:} Vì \texttt{QMIX} ràng buộc $\partial Q_{\mathrm{tot}}/\partial Q_i \ge 0$ nên không biểu diễn được tình huống phối hợp phi đơn điệu (một quân phải nhử đòn hoặc hy sinh đổi góc để cả cụm thắng). \texttt{QPLEX} dùng phân rã $V_i + \lambda_i A_i$ ($A_i \le 0, \lambda_i > 0$) để thỏa IGM đầy đủ mà không mất khả năng phối hợp tổng quát.
+    \item \textbf{Hỏi: Tại sao chọn \texttt{10-QPLEX-DuelingQ-v71} mà không chọn \texttt{09-ActionHeads-v76} hay \texttt{08-EMA-v69}?}\\
+    \emph{Trả lời:} Trên nền \texttt{v59}, \texttt{ActionHeads v76} làm phức tạp hóa mixer (4 đầu + cổng Softmax) khiến \texttt{Easy} sụt xuống \texttt{92,75} (tử trận 72\%); \texttt{EMA v69} tốt ở \texttt{Hard} nhưng yếu ở \texttt{Easy} (\texttt{93,77}) và chuyển giao (\texttt{93,52}). Ngược lại, \texttt{DuelingQ v71} chỉ thêm đúng \textbf{129 tham số} tách $V_i^{\mathrm{actor}}(o_i)$ ở mức tác tử nhưng giảm được 95 ca tử trận trên Hard so với \texttt{v59} và đứng đầu toàn diện cả \texttt{H$\rightarrow$H} (\textbf{95,18}) lẫn \texttt{E$\rightarrow$H} (\textbf{95,15}). Nhờ toàn thắng 240/240 trận và ít tử trận (\texttt{47,68\%}), \texttt{V71} cũng là ứng viên số 1 toàn đội cho \textbf{Subtask~B} (ít rủi ro bị counter hơn lối đánh tốc chiến 50 bước của \texttt{MASPO V3.0}).
+    \item \textbf{Hỏi: Tại sao xuất file \texttt{.pt} lại gán logit \texttt{25} cho nước greedy và \texttt{0} cho nước khác?}\\
+    \emph{Trả lời:} Vì evaluator của môn học bắt buộc chạy ở chế độ lấy mẫu ngẫu nhiên (\texttt{deterministic=False}). Gán logit \texttt{25/0} đẩy xác suất Softmax vào nước tối ưu lên xấp xỉ $1{,}0$ ($\approx e^{25}/(e^{25}+20)$) để hành vi thực chiến ổn định đúng theo IGM.
+\end{enumerate}
+
+\end{document}

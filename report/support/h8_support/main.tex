@@ -1,0 +1,205 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\emergencystretch=1.5em
+\sloppy
+
+\title{\textbf{Tài Liệu Giải Mã Toàn Bộ Bot Chiến Thuật Nội Bộ \texttt{H8}}\\
+\large Từ Mã Nguồn NumPy (\texttt{heuristic\_bot.py}), Xuất TorchScript Cầu Phương Gauss--Legendre (\texttt{export\_heuristic.py}) đến Tích Hợp trong Nhánh Value-Based và Policy-Based}
+\author{Dự án \texttt{Battle-Zones} 81v81 -- Tài liệu Hỗ trợ Vấn đáp \& Nghiên cứu Kỹ thuật}
+\date{Ngày 10 tháng 12 năm 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+
+\section{Tổng quan, Tính Hợp lệ Luật thi \& Luồng Đóng gói \texttt{H8}}
+
+Trong toàn bộ dự án \texttt{Battle-Zones}, \textbf{\texttt{H8}} là bot đối thủ và cố vấn chiến thuật dựa trên luật (\emph{heuristic}) do nhóm tự xây dựng nhằm giải quyết bài toán khởi động lạnh 81v81 trong giới hạn cứng 3.600 giây. Khác với chính sách chuẩn \texttt{Staff Base} của giảng viên (\texttt{base\_policy\_hard.pt}), bot \texttt{H8} \textbf{tuân thủ 100\% quy định học phần} trên ba phương diện:
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Nguồn gốc độc lập:} Được lập trình thuần túy từ kiến thức chiến thuật lưới tại \path{opponents/heuristic/heuristic_bot.py} (294 dòng NumPy), hoàn toàn không dùng trọng số hay quỹ đạo mẫu từ \texttt{Staff Base}.
+    \item \textbf{Quan sát phi tập trung nghiêm ngặt:} Mọi hàm chấm điểm của \texttt{H8} chỉ nhận tensor quan sát cục bộ $(N, 13, 13, 7)$ của từng quân đang sống, tuyệt đối không truy cập trạng thái toàn cục $45\times 45$ hay giao tiếp ngầm giữa các quân.
+    \item \textbf{Chỉ dùng lúc huấn luyện:} Khi gọi \texttt{save\_policy()}, chỉ mạng học viên (\texttt{AgentQ} hoặc \texttt{MAPPOActor}) được xuất ra tệp \texttt{.pt}. Bot \texttt{H8} hoàn toàn không tồn tại lúc đánh giá Subtask~A và Subtask~B.
+\end{enumerate}
+
+\textbf{Luồng biên dịch sang TorchScript để tăng tốc trên Kaggle:}
+\begin{center}
+\small
+\texttt{heuristic\_bot.py} (294 dòng) $\xrightarrow{\texttt{export\_heuristic.py}}$ \texttt{HeuristicPolicy(nn.Module)}\\
+$\xrightarrow{\texttt{torch.jit.script}}$ \texttt{heuristic\_policy.pt}
+\end{center}
+Tệp xuất \path{opponents/heuristic/heuristic_policy.pt} được tải lên Kaggle dưới tên \path{lo2dcoder/heuristic/PyTorch/default/1} và kiểm tra toàn vẹn bằng mã băm cứng \texttt{SHA-256}:
+\begin{center}
+\small\texttt{f0a727980b3236db01d4edf1a2a513478caae4e33ebd7eccde5453d380ba0a7c}
+\end{center}
+Cả hai notebook huấn luyện đều nạp \texttt{heuristic\_policy.pt} trên \textbf{CPU} để tránh nghẽn đồng bộ luồng CUDA với bộ thu thập môi trường.
+
+\section{Hình học Quan sát $13\times 13\times 7$ \& Mặt nạ Hành động Hợp lệ}
+
+\subsection{Quy ước Kênh và Vùng nhìn Tròn}
+Với mỗi tác tử tại tâm $(6,6)$ của ma trận $(13,13,7)$:
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Kênh 0:} Vật cản / tường và biên bản đồ ($>0$).
+    \item \textbf{Kênh 1 \& 2:} Vị trí đồng minh (\texttt{Red}) và tỷ lệ HP còn lại $\in [0,1]$.
+    \item \textbf{Kênh 3 \& 4:} Vị trí địch (\texttt{Blue}) và tỷ lệ HP còn lại $\in [0,1]$.
+    \item \textbf{Kênh 5 \& 6:} Vùng \texttt{0xHeal} Đỏ (triệt tiêu hồi máu, kênh 5) và vùng \texttt{2xHeal} Xanh (tăng đôi tốc độ hồi máu, kênh 6).
+\end{itemize}
+Thay vì xét cả hình vuông $13\times 13 = 169$ ô, hàm khởi tạo hình học của \texttt{H8} lọc ra mặt nạ vùng nhìn tròn \texttt{\_VIEW} gồm đúng các ô thỏa mãn $(x-6)^2 + (y-6)^2 \le 36$, tương ứng tầm nhìn tối đa bán kính 6 ô của môi trường \texttt{Battle-Zones}.
+
+\subsection{21 Hành động \& Kiểm tra Tường Biên Cho Bước Nhảy 2 Ô}
+Không gian hành động của \texttt{H8} chia làm hai nhóm tách biệt rõ trong \texttt{score\_actions(obs)}:
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{13 nước Di chuyển (\texttt{0..12}):} Tương ứng 13 độ lệch $(\Delta x, \Delta y)$ gồm $(0,-2)$, $(-1,-1)$, $(0,-1)$, $(1,-1)$, $(-2,0)$, $(-1,0)$, $(0,0)$, $(1,0)$, $(2,0)$, $(-1,1)$, $(0,1)$, $(1,1)$ và $(0,2)$, trong đó chỉ số \texttt{6} là đứng yên (\texttt{\_STAY}).
+    \item \textbf{8 nước Tấn công (\texttt{13..20}):} Nhắm vào 8 ô lân cận kề trực tiếp $(\Delta x, \Delta y) \in \{-1,0,1\}^2 \setminus \{(0,0)\}$.
+\end{itemize}
+
+\textbf{Chi tiết tinh tế khi kiểm tra hợp lệ (\texttt{legal}) ở biên bản đồ:} Với các ô đích không có tường (\texttt{ch0 <= 0}) và không có địch (\texttt{ch3 <= 0}), điều kiện ban đầu gán \texttt{legal[:, :13] = True}. Tuy nhiên, trên lưới có viền tường dày 1 ô bao quanh bản đồ; phần không gian ngoài biên được padding bằng \texttt{0} trong crop cục bộ! Nếu không xử lý kỹ, một tác tử đứng cách tường biên đúng 1 ô có thể thực hiện bước nhảy 2 ô thẳng (\texttt{0, 4, 8, 12}) nhảy xuyên qua bức tường biên ra ngoài. Hàm \texttt{score\_actions} xử lý lỗi này bằng cách kiểm tra đồng thời hai điều kiện tại trung điểm $(6+\Delta x, 6+\Delta y)$:
+\begin{equation}
+\mathrm{boundary} = (\mathrm{wall}[y,x] > 0) \;\wedge\; \big(\mathrm{wall}[y+3\Delta x, x+3\Delta y] > 0 \;\vee\; \mathrm{wall}[y-3\Delta x, x-3\Delta y] > 0\big),
+\end{equation}
+tức phân biệt bức tường biên chạy dài liên tục 3 ô theo phương vuông góc với một vật cản đơn lẻ. Riêng hành động \texttt{6 = STAY} luôn được ép hợp lệ (\texttt{legal[:, 6] = True}). Ở nhóm tấn công, nước bắn \texttt{13..20} chỉ hợp lệ khi ô lân cận tương ứng có địch (\texttt{ch3 > 0}).
+
+\textbf{Quy tắc phân luồng Đánh vs.\ Đi:} Nếu quân đang sống có ít nhất 1 địch ở 8 ô kề (\texttt{target\_count >= 1}), \texttt{H8} ưu tiên tuyệt đối việc tấn công (gán điểm mặc định từ $w_{\mathrm{hit}} = 1{,}34 > 0$, cao hơn toàn bộ điểm di chuyển vốn giữ nguyên bằng $0$) và chỉ chạy \texttt{\_move\_scores} cho tập quân \texttt{live \& (target\_count == 0)}.
+
+\section{Bảng 11 Trọng số \& Cơ chế Chấm điểm Tấn công (\texttt{\_attack\_scores})}
+
+Toàn bộ hành vi của \texttt{H8} được điều khiển bởi lớp hằng số \texttt{HeuristicWeights} gồm đúng 11 siêu tham số cố định nêu trong Bảng~\ref{tab:h8_weights}.
+
+\begin{table}[h]
+\centering
+\caption{Bảng 11 Trọng số Chiến thuật của \texttt{HeuristicWeights} trong \texttt{heuristic\_bot.py}}
+\label{tab:h8_weights}
+\small
+\begin{tabular}{llp{7.8cm}}
+\toprule
+\textbf{Tham số} & \textbf{Giá trị} & \textbf{Ý nghĩa chiến thuật trong code} \\
+\midrule
+\texttt{hit} & \texttt{1,34} & Điểm nền đảm bảo mọi cú đánh hợp lệ luôn thắng bước di chuyển \\
+\texttt{finish} & \texttt{1,30} & Trọng số thưởng cho xác suất kết liễu được mục tiêu ở lượt này \\
+\texttt{marginal\_mix} & \texttt{0,20} & Tỷ trọng pha trộn xác suất đòn đánh bản thân mang tính quyết định cuối \\
+\texttt{allocation} & \texttt{3,40} & Phần thưởng áp đảo cộng thêm cho mục tiêu thắng trong mô phỏng phân bổ hỏa lực \\
+\texttt{coverage} & \texttt{0,45} & Trọng số ưu tiên mục tiêu bị nhiều đồng minh áp sát nhất \\
+\texttt{reserve\_hits} & \texttt{0,16} & Chiết khấu sát thương kỳ vọng khi đồng minh cùng bắn đang thấp máu ($\text{HP}<0{,}36$) \\
+\texttt{approach} & \texttt{0,64} & Trọng số tiến lại gần địch (hoặc quét phải khi chưa nhìn thấy địch) \\
+\texttt{support} & \texttt{0,10} & Thưởng tiến về ô có nhiều đồng minh hỗ trợ lân cận (chuẩn hóa $/3$) \\
+\texttt{crowd} & \texttt{0,64} & Phạt đi vào ô đã có đồng minh đứng hoặc vùng đồng minh quá chật chội \\
+\texttt{risk} & \texttt{0,45} & Hệ số né ô có nguy cơ bị địch đánh tập kích cao ở bước kế tiếp \\
+\texttt{recovery} & \texttt{0,48} & Trọng số kích hoạt khi yếu máu ($\text{HP}<0{,}8$) để rút về vùng hồi máu an toàn \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Khi tác tử có từ 2 mục tiêu kề cạnh trở lên (\texttt{target\_count >= 2}), hàm \texttt{\_attack\_scores(local)} tính điểm cho từng ô đích $j \in \{0,\dots,7\}$:
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Số phát đánh còn thiếu (\texttt{extra\_hits}):} Vì mỗi phát đánh chuẩn gây khoảng $0{,}2$ sát thương HP, code quy đổi máu địch thành số đòn phụ cần thêm sau đòn của bản thân:
+    \begin{equation}
+    k_j = \lfloor \mathrm{round}(\mathrm{hp}_j \times 5{,}0,\, 6) \rfloor \in \{0,\dots,5\}.
+    \end{equation}
+    \item \textbf{Số đồng minh hỗ trợ (\texttt{support}):} Đếm số đồng minh đứng kề ô địch $j$ rồi trừ 1 nếu bản thân quân đang xét đứng trong vùng lân cận đó, cho giá trị $s_j \in \{0,\dots,7\}$.
+    \item \textbf{Hai bảng xác suất nhị thức tính trước (\texttt{\_FINISH} \& \texttt{\_MARGINAL}):} Giả sử mỗi đồng minh $s_j$ có xác suất $p=0{,}5$ cùng đánh trúng mục tiêu $j$ trong lượt này ($\sim \mathrm{Bin}(s_j, 0{,}5)$), \texttt{\_probability\_tables()} dựng sẵn hai bảng tra $8 \times 6$:
+    \begin{equation}
+    \mathrm{finish}[s_j, k_j] = \mathbb{P}\big(X \ge k_j\big), \qquad \mathrm{marginal}[s_j, k_j] = \mathbb{P}\big(X = k_j\big), \quad X \sim \mathrm{Bin}(s_j, 0{,}5).
+    \end{equation}
+    Ý nghĩa rất sắc bén: $\mathrm{finish}$ đo khả năng mục tiêu bị hạ gục hoàn toàn ngay lượt này, còn $\mathrm{marginal}$ đo xác suất đòn đánh của \emph{chính ta} là giọt nước tràn ly tạo ra mạng hạ gục! Kết hợp với phần thưởng nhỏ ưu tiên địch thấp máu, nhiều hỗ trợ và phá hòa theo tọa độ:
+    \begin{equation}
+    \begin{aligned}
+    S_{\mathrm{atk},j} &= w_{\mathrm{hit}} + w_{\mathrm{finish}}\Big(\mathrm{finish} + w_{\mathrm{mix}}(\mathrm{marginal}-\mathrm{finish})\Big) \\
+    &\quad + 0{,}18(1-\mathrm{hp}_j) + 0{,}045\,s_j + 0{,}006\,y_j + 0{,}003\,x_j.
+    \end{aligned}
+    \end{equation}
+    Sau đó \texttt{\_allocate\_hits} được gọi để cộng $+3{,}4$ vào ô mục tiêu tối ưu theo mô phỏng phối hợp đội. Cuối cùng trong \texttt{score\_actions}, điểm nhóm tấn công được dịch chuẩn hóa về min $+ w_{\mathrm{hit}}$ để vừa bảo toàn thứ tự xếp hạng nội bộ, vừa đảm bảo nước bắn yếu nhất vẫn $> w_{\mathrm{hit}} = 1{,}34$.
+\end{enumerate}
+
+\section{Phân bổ Hỏa lực Phi tập trung không Giao tiếp (\texttt{\_allocate\_hits})}
+
+Đây là cơ chế thuật toán tinh xảo nhất của \texttt{H8}: làm sao 81 quân chỉ nhìn cửa sổ cục bộ mà có thể \textbf{tập trung hỏa lực (focus fire) vào cùng một mục tiêu để dứt điểm, nhưng đồng thời tự tách sang mục tiêu khác ngay khi mục tiêu cũ đã đủ sát thương kết liễu}, tránh cảnh 10 quân cùng đánh 1 địch còn 1 giọt máu?
+
+Hàm \texttt{\_allocate\_hits} giải quyết bài toán này bằng \textbf{mô phỏng thứ tự chuẩn tắc trên patch cục bộ $7\times 7$} (\texttt{obs[:, 3:10, 3:10]}, tổng cộng 49 ô, trong đó lõi $5\times 5$ gồm 25 ô là vị trí các đồng minh tiềm năng cạnh tranh mục tiêu với ta -- bản thân ta nằm chính giữa tại ô \texttt{12}):
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Đếm độ linh hoạt (\texttt{options}):} Mỗi đồng minh trong patch $5\times 5$ có số mục tiêu kề cạnh là \texttt{options[slot]}. Những quân có ít lựa chọn (ví dụ chỉ bắn được duy nhất 1 con địch) ít khả năng xoay xở hơn nên cần được nhường quyền ưu tiên chốt mục tiêu trước.
+    \item \textbf{Xác định đồng minh ``ra quyết định trước'' (\texttt{competing}):} Một đồng minh tại \texttt{slot} $\in \{0,\dots,24\}$ được xem là đứng trước ta trong thứ tự chuẩn tắc nếu nó có mặt, chia sẻ ít nhất một mục tiêu chung với ta (\texttt{shared}), và thỏa mãn:
+    \begin{equation}
+    \mathrm{earlier} = (\mathrm{options}[\mathrm{slot}] < \mathrm{options}[12]) \;\vee\; \big((\mathrm{options}[\mathrm{slot}] = \mathrm{options}[12]) \wedge (\mathrm{slot} < 12)\big).
+    \end{equation}
+    Do quy tắc này chỉ dùng tọa độ lưới tuyệt đối tăng dần (\texttt{slot < 12}), hai quân đứng cạnh nhau trên vùng quan sát chồng lấn sẽ rút ra \emph{cùng một thứ tự ưu tiên mà không cần gửi bất kỳ tin nhắn nào}.
+    \item \textbf{Sắp hạng mục tiêu \& Khấu trừ sát thương tuần tự:} Từng địch trong patch $7\times 7$ được chấm độ ưu tiên \texttt{priority = 0,45*count - 0,25*hp - 0,002*idx} (càng nhiều đồng minh vây quanh và càng yếu máu càng cao) và số đòn cần thêm \texttt{remaining = extra\_hits + 1}. Vòng lặp duyệt qua tối đa \texttt{prior\_count} đồng minh đi trước theo thứ tự ổn định từ ít lựa chọn nhất đến nhiều nhất: mỗi quân chọn địch có $\mathrm{rank} = \mathrm{priority} - \mathrm{remaining}$ cao nhất, trừ \texttt{remaining} đi $\mathrm{damage} = 1{,}0 - 0{,}16\cdot\mathbb{I}[\mathrm{ally\_hp} < 0{,}36]$ (quân đồng minh hấp hối bị giảm trọng số đóng góp vì dễ chết trước khi kịp bắn). Nếu địch tụt \texttt{remaining <= 0}, địch đó bị loại khỏi hàng đợi (\texttt{rank = -100}) để các quân sau tự động chuyển sang mục tiêu mới!
+    \item \textbf{Phần thưởng phân bổ:} Sau khi tất cả đồng minh ưu tiên hơn đã ``đặt chỗ'' xong, mục tiêu còn đứng hạng cao nhất trong 8 ô quanh ta (\texttt{\_EGO\_TARGETS}) nhận phần thưởng khổng lồ \texttt{+self.weights.allocation} (\texttt{+3,40}).
+\end{enumerate}
+
+\section{Chấm điểm Di chuyển (\texttt{\_move\_scores}), Bảng Rủi ro \& Hồi máu (\texttt{\_recovery})}
+
+Với các quân chưa có địch ở 8 ô kề, \texttt{\_move\_scores(local, hp)} tính giá trị cho 13 ô đích di chuyển trên mặt nạ tròn \texttt{\_VIEW}:
+
+\subsection{Cân bằng Lực lượng Cục bộ (\texttt{balance}) \& Bảng Rủi ro (\texttt{\_RISK})}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Sức mạnh địa phương:} Trọng số khoảng cách từ tâm \texttt{strength\_kernel} $= \max(0,\, 1 - 0{,}5\cdot d_{\mathrm{step}})$, nhân với trọng số đơn vị $(0{,}5 + 0{,}5\cdot\mathrm{hp})$. Tổng hợp ta (\texttt{friend\_power}) và địch (\texttt{enemy\_power}) cho chỉ số thế trận cục bộ $\in (-1, 1)$:
+    \begin{equation}
+    \mathrm{balance} = \frac{\mathrm{hp} + \mathrm{friend\_power} - \mathrm{enemy\_power}}{1 + \mathrm{hp} + \mathrm{friend\_power} + \mathrm{enemy\_power}}.
+    \end{equation}
+    \item \textbf{Xác suất bị hạ ở bước kế tiếp (\texttt{\_RISK}):} Nếu bước vào ô đích $a$, ta đếm số địch đang kề ô $a$ (\texttt{near}, mỗi địch có xác suất đánh trúng vào lượt tới khoảng $0{,}5$) và số địch nằm ở vòng ngoài sát mép nhảy tới được ô $a$ trong 1 bước (\texttt{ring}, xác suất đánh tới là $0{,}25$). Bảng \texttt{\_RISK[near, ring, hits\_minus\_one]} (kích thước $17 \times |\mathrm{ring}| \times 6$) tính sẵn tích chập hai phân phối nhị thức $\mathrm{Bin}(\mathrm{near}, 0{,}5) * \mathrm{Bin}(\mathrm{ring}, 0{,}25)$ và lấy đuôi xác suất số đòn nhận vượt quá khả năng chịu đòn của bản thân ($\lfloor \mathrm{hp}\cdot 5\rfloor + 1$):
+    \begin{equation}
+    \mathrm{risk}[a] = \mathbb{P}\big(X_{\mathrm{near}} + X_{\mathrm{ring}} \ge \lfloor \mathrm{hp}\cdot 5\rfloor + 1\big).
+    \end{equation}
+    Khi yếu thế ($\mathrm{balance} < 0$), hệ số phạt rủi ro tự động khuếch đại thêm theo $w_{\mathrm{risk}}(1 + 0{,}6\max(0, -\mathrm{balance}))$.
+\end{itemize}
+
+\subsection{Tiến công (\texttt{approach}), Chống Chen chúc (\texttt{crowd}) \& Hồi máu (\texttt{\_recovery})}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Tiến công hoặc Quét ngang:} Nếu thấy địch trong vùng nhìn tròn, tính khoảng cách Chebyshev rút gọn $d_{\mathrm{cheb}} = 0{,}5\max(|\Delta x|, |\Delta y|)$ tới địch gần nhất và lấy $\mathrm{approach}[a] = d_{\mathrm{stay}} - d_a$ (cộng thêm $0{,}25\cdot\mathrm{balance}$ để hăng hái áp sát hơn khi đang áp đảo). Nếu không thấy địch nào, dùng vector quét cố định $\texttt{\_SEARCH} = 0{,}44\Delta x + 0{,}13|\Delta y|$ kéo đội hình tiến sang phải (hướng xuất quân mặc định của địch).
+    \item \textbf{Chống chen chúc \& Hỗ trợ:} Phạt $0{,}76$ nếu ô đích đã có đồng minh đứng cộng $0{,}03$ cho mỗi đồng minh kề ô đích (\texttt{crowd}), đồng thời thưởng $w_{\mathrm{support}}\min(\mathrm{support}/3,\, 1{,}0)$. Riêng \texttt{\_STAY} bị trừ nhẹ $-0{,}13$ để tránh đứng ì.
+    \item \textbf{Hồi máu Chiến thuật (\texttt{\_recovery}):} Chỉ kích hoạt khi quân bị thương ($\mathrm{hp} < 0{,}8$) và đang tương đối an toàn tại chỗ ($\mathrm{danger}[\mathrm{STAY}] < 0{,}45$). Hệ thống lọc các ô \texttt{recoverable}: không phải tường, không dính kênh 5 (\texttt{0xHeal}), và nằm trong ranh giới tường thẳng \texttt{\_playable()}. Thời gian hồi máu ước lượng là $(0{,}8-\mathrm{hp})\times 50$ nếu là ô \texttt{2xHeal} (kênh 6) hoặc $\times 100$ ở ô thường, cộng thêm thời gian quay lại tiền tuyến (\texttt{return\_time}). Mức tiến triển \texttt{progress = (best[STAY] - best) * 0,65} được cộng thêm thưởng giữ vị trí an toàn tại \texttt{\_STAY} ($+(0{,}28 + 0{,}75(0{,}8-\mathrm{hp}))$) nếu \texttt{danger[STAY] < 0,08} và đang đứng trên \texttt{2xHeal} hoặc máu quá thấp ($<0{,}38$), sau đó nhân trọng số phi tuyến $(1-\mathrm{hp})^2$ khiến quân càng gần chết càng ưu tiên rút về hồi máu gấp.
+\end{itemize}
+
+Tổng điểm di chuyển cuối cùng là:
+\begin{equation}
+\begin{aligned}
+S_{\mathrm{move}}(a) &= w_{\mathrm{app}}\big(1+0{,}25\,\mathrm{bal}\big)\,\mathrm{approach}(a) + w_{\mathrm{sup}}\,\mathrm{support}(a) - w_{\mathrm{crd}}\,\mathrm{crowd}(a) \\
+&\quad - w_{\mathrm{risk}}\big(1+0{,}6\max(0,-\mathrm{bal})\big)\,\mathrm{risk}(a) + w_{\mathrm{rec}}\,\mathrm{recovery}(a) - 0{,}13\,\mathbb{I}[a=\mathrm{STAY}].
+\end{aligned}
+\end{equation}
+
+\section{Chuyển sang TorchScript \& Phá hòa Cầu phương Gauss--Legendre}
+
+Tệp \path{opponents/heuristic/export_heuristic.py} chuyển toàn bộ \texttt{HeuristicBot} sang mô-đun PyTorch thuần tensor \texttt{HeuristicPolicy(nn.Module)} không dùng vòng lặp sinh phụ thuộc NumPy: mọi bảng xác suất (\texttt{finish}, \texttt{marginal}, \texttt{risk}) và mặt nạ chỉ số đều đăng ký qua \texttt{register\_buffer}. Sắp xếp ổn định trong \texttt{\_allocate\_hits} được chuyển thành khóa nguyên duy nhất \texttt{torch.where(competing, options, 10) * 25 + slots} trước khi \texttt{argsort(1)}.
+
+Điểm đặc biệt nhất trong \path{export_heuristic.py} nằm ở hàm xuất logit xác suất \path{_selection_logits(scores, legal)} dùng cho \texttt{forward(obs)}. Trong bản NumPy gốc, hàm \texttt{act(obs)} cộng nhiễu phá hòa đều $U_a \sim \mathrm{Uniform}(0,\, 10^{-5})$ vào mọi hành động hợp lệ rồi lấy $\arg\max$. Vì một chính sách TorchScript tĩnh cần trả về phân phối logit xác định thay vì rút ngẫu nhiên nội tại (đặc biệt khi bộ đánh giá bật \texttt{deterministic=False}), \path{export_heuristic.py} tính \textbf{chính xác xác suất thắng của từng hành động dưới nhiễu phá hòa $10^{-5}$}:
+\begin{itemize}[leftmargin=1.5em]
+    \item Đặt $b = \max_{a \in \mathcal{L}} S_a$ và $h_a = \mathrm{clamp}(1 + (S_a - b)/10^{-5},\, 0,\, 1)$ (chỉ những hành động nằm trong dải $10^{-5}$ ngay sát đỉnh mới có $h_a > 0$).
+    \item Xác suất để biến ngẫu nhiên $S_i + U_i$ lớn nhất là tích phân hàm phân phối tích lũy của mọi hành động khác trên các đoạn điểm gãy sắp thứ tự tăng của $h_a$:
+    \begin{equation}
+    \mathbb{P}(i \text{ thắng}) = \sum_{\text{đoạn } [l_m, e_m]} \int_{l_m}^{e_m} \prod_{j\ne i} \mathrm{clamp}(u + 1 - h_j,\, 0,\, 1)\,\mathrm{d}u.
+    \end{equation}
+    \item Vì tích này là đa thức bậc tối đa 20 trên mỗi đoạn điểm gãy, phép tích phân được tính \textbf{chính xác tuyệt đối về mặt số học} bằng công thức \textbf{Cầu phương Gauss--Legendre 11 điểm} (\path{np.polynomial.legendre.leggauss(11)}, vốn tích phân chính xác mọi đa thức bậc $\le 2(11)-1 = 21 \ge 20$!). Sau đó lấy $\log(\mathbb{P})$ làm logit (và $-1000$ cho nước bị loại).
+\end{itemize}
+
+\section{Cách Tích hợp \texttt{H8} ở Hai Nhánh \& Bộ Câu hỏi Vấn đáp}
+
+\subsection{Khác biệt Cách Dùng trong Hai Notebook Chính thức}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Trong \path{notebooks/submission/A_value_based.ipynb} (\texttt{VDN-H8..QPLEX V71}):} Gọi trực tiếp hàm nội bộ \texttt{scores, legal =} \path{heuristic_policy.m.score_actions(obs)} (trả về vector 21 điểm số thô thay vì chỉ 1 nước đi!). Điểm số này tạo tập hành động đỉnh \texttt{teacher\_set} ($\mathcal{H}_i$), pha trộn vào phân phối ưu tiên khám phá $\epsilon_i$ (cùng với kiểm tra rút lui \texttt{retreat\_candidates}) và đưa vào team replay để tính loss biên $L_{\mathrm{H8}}$ với hệ số $0{,}5$, biên $m=0{,}2$. Đồng thời dùng \texttt{H8} làm đối thủ trong lịch \texttt{H50Self50} (50\% đầu pha tập).
+    \item \textbf{Trong \path{notebooks/submission/A_policy_based.ipynb} (\texttt{MAPPO V2.6 / MASPO V3.0}):} Hoàn toàn không gọi \texttt{score\_actions} cho học viên! Bot \texttt{H8} chỉ được bọc vào \texttt{NoisyPolicyWrapper} (\texttt{eps: 0,30 -> 0,15}) để trộn ngẫu nhiên 30\%--15\% bước đi sai khác ở phía đối thủ \texttt{Blue}, nằm bên trong \texttt{SelfPlayOpponentPool} với tỷ lệ \texttt{30\%} và chỉ được mở khóa sau khi Actor vượt qua \emph{Competence Gate}.
+\end{itemize}
+
+\subsection{Câu hỏi Vấn đáp Chuẩn bị Cho Bot \texttt{H8}}
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Hỏi: Tại sao dùng \texttt{H8} không vi phạm quy định cấm dùng \texttt{Staff Base} khi train?}\\
+    \emph{Trả lời:} Vì \texttt{H8} là hệ luật hoàn toàn do nhóm viết trong \texttt{heuristic\_bot.py} dựa trên mô tả bài toán (quan sát $13\times 13\times 7$, hành động 0--20), không đụng tới \texttt{base\_policy\_hard.pt}, và bị tháo bỏ hoàn toàn lúc xuất model \texttt{.pt} nộp chấm.
+    \item \textbf{Hỏi: Không cho 81 quân truyền tin cho nhau, \texttt{H8} phối hợp hỏa lực kiểu gì?}\\
+    \emph{Trả lời:} Qua cơ chế \emph{đồng thuận cục bộ không giao tiếp} trong \texttt{\_allocate\_hits}: mỗi quân dùng cùng một patch $7\times 7$ quanh mình, sắp thứ tự các đồng minh lân cận theo tiêu chí đối xứng (\texttt{options} tăng dần rồi chỉ số ô \texttt{slot} tăng dần) và mô phỏng trước phần máu đã bị các quân ưu tiên hơn bắn hết để nhường mục tiêu hợp lý cho bản thân.
+    \item \textbf{Hỏi: Tại sao xuất sang TorchScript phải dùng tới Cầu phương Gauss--Legendre?}\\
+    \emph{Trả lời:} Vì bản NumPy dùng nhiễu phá hòa đều $10^{-5}$ rồi \texttt{argmax}. Khi đóng gói thành policy xuất logit cho đánh giá \texttt{deterministic=False}, ta muốn tính đúng xác suất thắng của các nước đồng hạng (hoặc gần bằng nhau trong $10^{-5}$). Cầu phương Gauss--Legendre 11 điểm tích phân chính xác tuyệt đối mọi đa thức bậc $\le 21$, phù hợp vừa khít với tối đa 21 hành động!
+    \item \textbf{Hỏi: Tại sao nhánh Policy lại bọc thêm \texttt{NoisyPolicyWrapper} ($\epsilon: 0{,}30\to 0{,}15$) lên \texttt{H8}?}\\
+    \emph{Trả lời:} Nếu đấu \texttt{H8} thuần tất định, Actor \texttt{MAPPO} ở \texttt{V2.1} học thuộc cách né đòn cứng nhắc và rơi vào cân bằng câu giờ 500 bước. Pha thêm nhiễu giảm dần giúp đa dạng hóa tình huống thực chiến mà vẫn giữ được đội hình chiến thuật ở 70\%--85\% số bước của \texttt{H8}.
+\end{enumerate}
+
+\end{document}
