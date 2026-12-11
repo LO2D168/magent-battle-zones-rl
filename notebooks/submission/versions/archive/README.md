@@ -33,7 +33,7 @@ The 10 canonical Value-Based milestones (`01`–`10`) are archived in [`25m-34m/
 | `07` `QPLEX-base` | [07\_QPLEX-base-H50Self50-v59\_25m\_34m.ipynb](25m-34m/07_QPLEX-base-H50Self50-v59_25m_34m.ipynb) | Duplex dueling advantage mixer (full IGM) |
 | `08` `QPLEX-EMA` | [08\_QPLEX-EMA-H50Self50-v69\_25m\_34m.ipynb](25m-34m/08_QPLEX-EMA-H50Self50-v69_25m_34m.ipynb) | Per-update Polyak EMA target (`tau = 2/151`) |
 | `09` `QPLEX-ActionHeads` | [09\_QPLEX-ActionHeads-H50Self50-v76\_25m\_34m.ipynb](25m-34m/09_QPLEX-ActionHeads-H50Self50-v76_25m_34m.ipynb) | 4 action-dependent `lambda_i` heads with state softmax gate |
-| **`10` `QPLEX-DuelingQ`** | [**10\_QPLEX-DuelingQ-H50Self50-v71\_25m\_34m.ipynb**](25m-34m/10_QPLEX-DuelingQ-H50Self50-v71_25m_34m.ipynb) | **Selected Value baseline:** +129-param local dueling head |
+| **`10` `QPLEX-DuelingQ`** | [**10\_QPLEX-DuelingQ-H50Self50-v71\_25m\_34m.ipynb**](25m-34m/10_QPLEX-DuelingQ-H50Self50-v71_25m_34m.ipynb) | **Selected Value baseline:** +129-param local dueling head · [A\_value\_based.ipynb](../../A_value_based.ipynb) · [Kaggle final run](https://www.kaggle.com/code/lo2dcoder/value-based-baseline-59ec68/notebook?scriptVersionId=381018027) |
 
 *(Note: 20 post-hoc `25/35m` sensitivity ablations `v4`–`v27` branched from `QPLEX-DuelingQ` are also documented in Appendix B / Table VII of the paper.)*
 
