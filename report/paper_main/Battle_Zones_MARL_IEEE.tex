@@ -44,7 +44,7 @@
 \renewcommand{\subsubsection}{\@startsection{subsubsection}{3}{\z@}%
   {-5pt plus -1pt minus -1pt}{1.5pt}%
   {\normalfont\small\itshape}}
-\renewcommand{\@seccntformat}[1]{\relax \endcsname.\hspace{0.45em}}
+\renewcommand{\@seccntformat}[1]{\csname the#1\endcsname.\hspace{0.45em}}
 
 \long\def\@makecaption#1#2{%
   \ifx\@captype\table@captype
@@ -538,7 +538,6 @@ G_a = 0.55(\rho_0 - \rho_a) + 0.30(X_0 - X_a) + 0.15(d_a - d_0).
 \end{equation}
 Let $\mathcal{M}_i$ be the pre-filtered set of legal non-stay moves whose destination is ally-free and not zero-heal (unless the unit already stands on zero-heal). Evaluated on the current crop with neighbors fixed, $\mathcal{R}_i = \{a \in \mathcal{M}_i : \rho_0 > 0,\; G_a > 0,\; G_a \ge 0.5 \max_{b \in \mathcal{M}_i} G_b\}$ (and $\mathcal{R}_i = \emptyset$ when $\mathcal{M}_i = \emptyset$). The auxiliary risk target $\rho(o'_i) - \rho(o_i)$ uses the next crop (positive indicates worsening disadvantage). The teacher and mixer are training-only; both \texttt{LocalFeatures} and \texttt{Q23} remain inside exported \texttt{AgentQ} inference. All actors are feed-forward with no recurrent memory.
 
-\newpage
 \begin{table}[!t]
 \centering
 \caption{Implementation Order of the 23 \texttt{Q23} Action Features}
@@ -562,9 +561,7 @@ Table~\ref{tab:hp_axes} synthesizes the six hyperparameter and training-design a
 
 
 
-\twocolumn[{%
-\begin{minipage}{\textwidth}
-\settablecaptype
+\begin{table*}[!tbp]
 \centering
 \caption{Summary of the Six Hyperparameter and Design Axes Explored Around \texttt{v71} (25/35m) and \texttt{V97} (25/34m) on Subtask~A}
 \label{tab:hp_axes}
@@ -587,9 +584,7 @@ Self-play pool \& budget & Live self-play: \texttt{v71} (25/35m: 95.18~H) vs.\ \
 \begin{flushleft}
 \scriptsize\textit{Run-ID Key \& Abbreviations:} Lowercase \texttt{v4}--\texttt{v27} are non-cumulative Kaggle ablation runs (25/35m) branched directly from \texttt{v71} (original 25/35m \texttt{QPLEX-DuelingQ}); uppercase \texttt{V96}--\texttt{V100} are wall-clock matched 25/34m controls (\texttt{V100}: \texttt{07-QPLEX-Base}, \texttt{V99}: \texttt{08-EMA}, \texttt{V98}: \texttt{09-ActHeads}, \texttt{V97}: \texttt{10-DuelingQ}, \texttt{V96}: 8-snapshot pool). Metrics: E = \texttt{Easy}$\rightarrow$\texttt{Easy}, H = \texttt{Hard}$\rightarrow$\texttt{Hard}, T = \texttt{Easy}$\rightarrow$\texttt{Hard} transfer; \texttt{tw} = teacher weight, \texttt{dp} = death penalty, \texttt{hl} = decay half-life (steps), $r$ = \texttt{power\_kernel} radius.
 \end{flushleft}
-\end{minipage}
-\vspace{8pt}
-}]
+\end{table*}
 
 \textit{Observations from the ablations:}
 \begin{enumerate}
@@ -607,9 +602,7 @@ The core source code, the ten canonical value-milestone notebooks (\texttt{01}--
 
 
 
-\twocolumn[{%
-\begin{minipage}{\textwidth}
-\settablecaptype
+\begin{table*}[!tbp]
 \centering
 \caption{Complete Per-Run Specification of the 21 Post-Hoc Ablation Variants (\texttt{v71} and \texttt{v4}--\texttt{v27}, 25/35m Tesla~T4, Subtask~A)}
 \label{tab:ablation_catalog}
@@ -647,9 +640,7 @@ Run & Exact Parameter / Code Changes Relative to \texttt{v71} & Purpose / Hypoth
 \begin{flushleft}
 \scriptsize\textit{Notes:} All 20 ablation runs (\texttt{v4}--\texttt{v27}) were executed as Kaggle notebook revisions (\texttt{qplex-v71-bgpbo-qg03-1c2ad33840c6}) branched directly from \texttt{v71} rather than stored as separate files in the GitHub repository; the table summarizes the principal configuration and algorithm changes for each run relative to the archived \texttt{v71} notebook. Skipped revision IDs (\texttt{v16}--\texttt{v18}, \texttt{v24}) correspond to non-completed or superseded draft revisions excluded from the 21-run Subtask~A evaluation suite.
 \end{flushleft}
-\end{minipage}
-\vspace{4pt}
-}]
+\end{table*}
 
 \begin{thebibliography}{17}
 \footnotesize
