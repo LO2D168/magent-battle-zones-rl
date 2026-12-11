@@ -58,6 +58,7 @@ results_B.json
 !/report/main_paper/
 !/report/main_eng/
 !/report/support/
+!/report/paper_main/
 /reports/*/*
 !/reports/*/.gitkeep
 /models/*/*
