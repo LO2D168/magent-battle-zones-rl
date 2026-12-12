@@ -41,9 +41,9 @@ class KaggleCellTests(unittest.TestCase):
             ast.parse(text, filename=f"A_value_based.ipynb:cell_{idx}")
 
         self.assertIn("f0a727980b3236db01d4edf1a2a513478caae4e33ebd7eccde5453d380ba0a7c", cell_9)
-        self.assertIn("HEURISTIC_RATIO = 2.0 / 3.0", cell_9)
-        self.assertIn("TRAIN_OPPONENT_MODE = 'heuristic_random_2_1'", cell_9)
-        self.assertIn("Staff Base is for evaluation only", cell_9)
+        self.assertIn("HEURISTIC_RATIO = 0.5", cell_9)
+        self.assertIn("TRAIN_OPPONENT_MODE = 'h50self50'", cell_9)
+        self.assertIn("if TRAIN_OPPONENT_MODE != 'h50self50':", cell_9)
         self.assertIn("Staff Base is for evaluation only", cell_13)
         self.assertIn("make_opponent_sampler", cell_13)
         self.assertIn("heuristic_policy", cell_13)
