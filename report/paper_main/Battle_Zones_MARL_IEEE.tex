@@ -1,8 +1,11 @@
 \documentclass[twocolumn,10pt]{article}
 
 \usepackage[utf8]{inputenc}
-\usepackage[T1]{fontenc}
+\usepackage[T5,T1]{fontenc} % T5 needed for Vietnamese author names (vntex)
 \usepackage{mathptmx}
+\usepackage{iftex}
+\ifXeTeX\usepackage{fontspec}\newfontfamily\vnfont{texgyretermes-regular.otf}[BoldFont=texgyretermes-bold.otf,ItalicFont=texgyretermes-italic.otf,BoldItalicFont=texgyretermes-bolditalic.otf]\else\newcommand{\vnfont}{\fontencoding{T5}\selectfont}\fi
+\newcommand{\vn}[1]{{\vnfont #1}}
 \DeclareMathAlphabet{\mathcal}{OMS}{cmsy}{m}{n}
 \usepackage[letterpaper, top=0.68in, bottom=0.72in, left=0.625in, right=0.625in, columnsep=0.24in]{geometry}
 \usepackage{cite}
@@ -33,6 +36,7 @@
 \renewcommand{\thesection}{\Roman{section}}
 \renewcommand{\thesubsection}{\Alph{subsection}}
 \renewcommand{\thesubsubsection}{\arabic{subsubsection}}
+\makeatletter\renewcommand{\p@subsection}{\thesection-}\makeatother
 \renewcommand{\thetable}{\Roman{table}}
 \makeatletter
 \renewcommand{\section}{\@startsection{section}{1}{\z@}%
@@ -77,11 +81,29 @@
 A Comparison of Value Decomposition (\texttt{QPLEX-DuelingQ})\\
 and Policy Gradient (\texttt{MAPPO/MASPO})\par}
 \vspace{8pt}
-{\normalsize Team Technical Report --- Battle-Zones MARL Project\par}
+{\normalsize \vn{Đào Văn Đức} (24021409), \vn{Đỗ Văn Đức} (24021410), \vn{Đỗ Trung Dũng} (24021427)\par}
+\vspace{2pt}
+{\small\itshape Team Technical Report --- Battle-Zones MARL Project\par}
 \vspace{2pt}
 {\small\itshape Value-Based Track (10-Milestone Progression) and Policy-Gradient Track (13-Version Progression)\par}
 \vspace{3pt}
 {\footnotesize\textbf{Code Repository:} \url{https://github.com/LO2D168/magent-battle-zones-rl}\par}
+\vspace{1.5pt}
+{\footnotesize\textbf{Kaggle (Value-Based Final):} \url{https://www.kaggle.com/code/lo2dcoder/value-based-baseline-59ec68?scriptVersionId=381018027}\par}
+\vspace{1.5pt}
+{\footnotesize\textbf{Kaggle (Policy-Based Final):} \url{https://www.kaggle.com/code/vanducdo/policy-based-main?scriptVersionId=379282933}\par}
+\vspace{5pt}
+{\footnotesize
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{0.96\textwidth}{@{}ll>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Member} & \textbf{Student ID} & \textbf{Contributions} \\
+\midrule
+\vn{Đào Văn Đức} & 24021409 & Value-based track lead (\texttt{H8} heuristic teacher, VDN/QMIX/QPLEX milestones \texttt{01}--\texttt{10}, post-hoc ablations), report writing. \\
+\vn{Đỗ Văn Đức} & 24021410 & Policy-gradient track lead (\texttt{MAPPO V0}--\texttt{V2.6}, \texttt{MASPO V3.0}, policy analysis, submission packaging), report writing. \\
+\vn{Đỗ Trung Dũng} & 24021427 & Cross-track support for both tracks, model execution and verification, report supporter. \\
+\bottomrule
+\end{tabularx}}
 \end{center}
 \vspace{6pt}
 }]
@@ -108,17 +130,17 @@ For the policy track, the joint distribution instead factorizes as $\prod_{i \in
 Our first question is which changes accompany the transition from frequent losses to reliable wins on the fixed evaluation suite. Our second is how models differ once win rates saturate. We compare each checkpoint on three map pairings, report the standalone \texttt{H8} teacher as a direct reference, and distinguish observed differences between checkpoints from effects isolated by an experimental control.
 
 \section{Environment and Evaluation}
-The underlying partially observable stochastic game (POSG) has two teams, Red and Blue, with joint actions $\mathbf{a}^R, \mathbf{a}^B$ and transition law $P(s' \mid s, \mathbf{a}^R, \mathbf{a}^B)$ \cite{zheng2018magent}. A fixed Blue policy induces a team control problem for Red. The shared-team objective of milestones \texttt{03}--\texttt{10} uses a scalar team reward, whereas independent Q-learning in \texttt{01}--\texttt{02} retains individual rewards. The policy-gradient track uses a mixture of individual and team rewards. The episode horizon is fixed by the official evaluator at $T_{\max} = 500$ steps, and both tracks adopt $\gamma = 0.99$ as the reference discount factor. At $\gamma = 0.99$, the total geometric discount weight $(1 - \gamma)^{-1} = 100$ steps matches the scale of multi-wave \texttt{Hard} engagements (roughly 50--150 steps); Section~VI-A (Fig.~\ref{fig:posthoc}a) and Appendix~B (Table~\ref{tab:hp_axes}) report a post-hoc sweep over $\gamma \in \{0.90, 0.95, 0.96, 0.99, 0.992\}$ (TD-target variance was not directly logged).
+The underlying partially observable stochastic game (POSG) has two teams, Red and Blue, with joint actions $\mathbf{a}^R, \mathbf{a}^B$ and transition law $P(s' \mid s, \mathbf{a}^R, \mathbf{a}^B)$ \cite{zheng2018magent}. A fixed Blue policy induces a team control problem for Red. The shared-team objective of milestones \texttt{03}--\texttt{10} uses a scalar team reward, whereas independent Q-learning in \texttt{01}--\texttt{02} retains individual rewards. The policy-gradient track uses a mixture of individual and team rewards. The episode horizon is fixed by the official evaluator at $T_{\max} = 500$ steps, and both tracks adopt $\gamma = 0.99$ as the reference discount factor. At $\gamma = 0.99$, the total geometric discount weight $(1 - \gamma)^{-1} = 100$ steps matches the scale of multi-wave \texttt{Hard} engagements (roughly 50--150 steps); Section~\ref{sec:rerun} (Fig.~\ref{fig:posthoc}a) and Appendix~\ref{app:hp} (Table~\ref{tab:hp_axes}) report a post-hoc sweep over $\gamma \in \{0.90, 0.95, 0.96, 0.99, 0.992\}$ (TD-target variance was not directly logged).
 
 The global state is a $45 \times 45 \times 7$ grid. Each unit receives a $13 \times 13 \times 7$ crop centered at $(6, 6)$ with circular view radius six. Its seven channels encode obstacles, own-team occupancy and HP, opposing-team occupancy and HP, and zero- and double-healing terrain. The default global state orders Red then Blue. Blue's local crop is horizontally mirrored and its actions are mapped back by the environment. Action IDs 0--12 represent movement, including stay (6); IDs 13--20 attack the eight adjacent cells. \texttt{Easy} fixes healing-zone locations, whereas \texttt{Hard} redraws them between episodes. Transfer (\texttt{E}$\rightarrow$\texttt{H}) measures performance after this distribution shift using the exported \texttt{Easy} actor.
 
 \subsection{Training and Evaluation Protocol}
-Each notebook independently trains \texttt{Easy} (seed 123) and \texttt{Hard} (seed 456) from scratch on a Kaggle Tesla~T4 GPU. \texttt{Staff Base} never enters training rollouts or gradient updates, though its \texttt{Hard} score informs post-hoc checkpoint selection for reporting (Section~XI-A). All six Subtask~A evaluation rows use the official course evaluator with stochastic action sampling and starting seed 20261216. Per opponent (\texttt{Random} and \texttt{Staff Base}), \texttt{Easy}-to-\texttt{Easy} (\texttt{E}$\rightarrow$\texttt{E}) uses 20 games, \texttt{Hard}-to-\texttt{Hard} (\texttt{H}$\rightarrow$\texttt{H}) uses 50, and \texttt{Easy}-to-\texttt{Hard} (\texttt{E}$\rightarrow$\texttt{H}) uses 50, totaling 240 game evaluations per trained actor pair. The per-row Subtask~A summary applies the project score formula on a 0--100 scale:
+Each notebook independently trains \texttt{Easy} (seed 123) and \texttt{Hard} (seed 456) from scratch on a Kaggle Tesla~T4 GPU. \texttt{Staff Base} never enters training rollouts or gradient updates, though its \texttt{Hard} score informs post-hoc checkpoint selection for reporting (Section~\ref{sec:ckpt}). All six Subtask~A evaluation rows use the official course evaluator with stochastic action sampling and starting seed 20261216. Per opponent (\texttt{Random} and \texttt{Staff Base}), \texttt{Easy}-to-\texttt{Easy} (\texttt{E}$\rightarrow$\texttt{E}) uses 20 games, \texttt{Hard}-to-\texttt{Hard} (\texttt{H}$\rightarrow$\texttt{H}) uses 50, and \texttt{Easy}-to-\texttt{Hard} (\texttt{E}$\rightarrow$\texttt{H}) uses 50, totaling 240 game evaluations per trained actor pair. The per-row Subtask~A summary applies the project score formula on a 0--100 scale:
 \begin{equation}
 S = 80(w + 0.5 d) + 0.1(100 + K - D),
 \label{eq:score}
 \end{equation}
-where $w, d \in [0, 1]$ are win and draw fractions and $K, D \in [0, 100]$ are kill and death percentages. At 100\% wins and kills, each 10-percentage-point reduction in deaths adds 1.0 score point. We report Wilson 95\% confidence intervals for win rates conditional on checkpoint and pairing; shared evaluation seeds across actors yield paired map comparisons.
+where $w, d \in [0, 1]$ are win and draw fractions and $K, D \in [0, 100]$ are kill and death percentages. At 100\% wins and kills, each 10-percentage-point reduction in deaths adds 1.0 score point. We report Wilson 95\% confidence intervals \cite{wilson1927} for win rates conditional on checkpoint and pairing; shared evaluation seeds across actors yield paired map comparisons.
 
 \subsection{Standalone \texttt{H8} Teacher Benchmark}
 \texttt{H8} scores local actions using binomial estimates of finishing and incoming damage, deterministic ally-target allocation over a $7 \times 7$ patch, exposure and crowding estimates, and recovery moves for wounded units. It prioritizes feasible adjacent attacks, adds a 3.40 bonus for an allocated target, and advances or seeks safer healing tiles when appropriate. The exported CPU TorchScript implementation models tie-breaking noise via 11-point Gauss--Legendre quadrature. Early value runs (\texttt{02}--\texttt{03}) use inline \texttt{H8}; \texttt{H50Self50} runs (\texttt{04}--\texttt{10}) use the compiled bot. Compliance-wise, \texttt{H8} reads only the standard local $13 \times 13 \times 7$ observation crop, is authored independently of \texttt{Staff Base}, and is used solely as a training opponent/teacher---it is excluded from all exported \texttt{.pt} actors.
@@ -128,12 +150,12 @@ Evaluated directly against \texttt{Staff Base} on the official seeds, \texttt{H8
 \section{Value Learning: From Unit Transitions to Team TD}
 
 \subsection{Milestones 01--02: Independent Double DQN}
-Both foundations use a parameter-shared local Q-network (111.4k parameters) and individual replay tuples $(o_i, a_i, r_i, o'_i, b'_i)$, where $b'_i \in \{0, 1\}$ indicates a valid continuation. The online network selects the maximizing action and the target network evaluates it \cite{vanhasselt2016ddqn}:
+Both foundations follow independent Q-learning \cite{tan1993iql} with a parameter-shared local Q-network (111.4k parameters) and individual replay tuples $(o_i, a_i, r_i, o'_i, b'_i)$, where $b'_i \in \{0, 1\}$ indicates a valid continuation. The online network selects the maximizing action and the target network evaluates it \cite{mnih2015dqn,vanhasselt2016ddqn}:
 \begin{equation}
 a_i^\star = \arg\max_a Q_\theta(o'_i, a), \qquad y_i = r_i + \gamma b'_i Q_{\bar\theta}(o'_i, a_i^\star).
 \label{eq:iddqn}
 \end{equation}
-Both optimize unit-level $\mathrm{SmoothL1}(Q_\theta(o_i, a_i), y_i)$ with replay capacity 32,768, warmup 2,048, batch size 64, one Adam update ($\mathrm{lr}=2{\times}10^{-4}$, grad clip 10) every four environment steps, and hard target copies every 150 updates. Exploration decays as $\varepsilon_k = 0.08 + 0.92 \max(0, 1 - k/4500)$. In \texttt{01}, exploratory actions are uniform against \texttt{Random}. In \texttt{02}, an \texttt{H8} query is informative iff exactly one finite legal action exists or $\max s_i^{H8} - \min s_i^{H8} > 10^{-8}$ over finite legal actions (distinct from the $10^{-5}$ top-set rule in \texttt{03}--\texttt{10}); informative rows use a 50:50 mixture of $\mathcal{U}(\mathcal{A})$ and legal-action softmax (temperature 1), while uninformative rows fall back to $\mathcal{U}(\mathcal{A})$ with zero teacher-loss weight. \texttt{Random}, \texttt{H8}, and frozen learner snapshots are sampled with equal probability once snapshots exist (\texttt{Random} fills the snapshot branch at startup).
+Both optimize unit-level $\mathrm{SmoothL1}(Q_\theta(o_i, a_i), y_i)$ with replay capacity 32,768, warmup 2,048, batch size 64, one Adam \cite{kingma2015adam} update ($\mathrm{lr}=2{\times}10^{-4}$, grad clip 10) every four environment steps, and hard target copies every 150 updates. Exploration decays as $\varepsilon_k = 0.08 + 0.92 \max(0, 1 - k/4500)$. In \texttt{01}, exploratory actions are uniform against \texttt{Random}. In \texttt{02}, an \texttt{H8} query is informative iff exactly one finite legal action exists or $\max s_i^{H8} - \min s_i^{H8} > 10^{-8}$ over finite legal actions (distinct from the $10^{-5}$ top-set rule in \texttt{03}--\texttt{10}); informative rows use a 50:50 mixture of $\mathcal{U}(\mathcal{A})$ and legal-action softmax (temperature 1), while uninformative rows fall back to $\mathcal{U}(\mathcal{A})$ with zero teacher-loss weight. \texttt{Random}, \texttt{H8}, and frozen learner snapshots are sampled with equal probability once snapshots exist (\texttt{Random} fills the snapshot branch at startup).
 
 \subsection{Milestones 03--10: Team Double DQN}
 From \texttt{03} onward, each sample is a synchronized team step. Let $m_i$ indicate that unit $i$ acts now, $b_{\mathrm{team}}$ indicate that the episode continues, and $b'_i$ require a live next observation with neither termination nor truncation in a continuing episode. The current mixer uses $\mathbf{m}$ and the bootstrap mixer uses $\mathbf{b}'$. Evaluating $Q_{\mathrm{tot}}$ over all 81 slots:
@@ -144,12 +166,12 @@ L_{\mathrm{TD}} &= |B|^{-1} \sum_{j \in B} \mathrm{SmoothL1}(Q_{\mathrm{tot},\th
 \end{align}
 The environment provides a kill reward of 5 and a hit reward of 0.2. Value training configures step reward 0, death penalty $-1$, and attack penalty $-0.02$. Empty slots contribute zero reward; a death on the current step contributes to $\bar{r}$ even though that unit has no bootstrap, and the divisor remains 81 as team size shrinks.
 
-Milestone \texttt{03} uses \texttt{JointReplay}, storing local observations, slot fields, teacher labels, team reward, and continuation flags; its VDN mixer averages masked utilities without global inputs. From \texttt{04} onward, \texttt{JointStateReplay} also stores the global state $s$ and macro-context $c = ((T_{\max} - t)/T_{\max}, (N_R - N_B)/81)$, where $t$ is the episode step. The reference team replay holds 512 team steps with FP16 observation storage, samples four team steps per batch after 64 steps of warmup, and updates every four environment steps using Adam at $2 \times 10^{-4}$ with gradient norm cap 10. Default target networks copy every 150 optimizer updates (Section~V details the EMA branch).
+Milestone \texttt{03} uses \texttt{JointReplay}, storing local observations, slot fields, teacher labels, team reward, and continuation flags; its VDN mixer averages masked utilities without global inputs. From \texttt{04} onward, \texttt{JointStateReplay} also stores the global state $s$ and macro-context $c = ((T_{\max} - t)/T_{\max}, (N_R - N_B)/81)$, where $t$ is the episode step. The reference team replay holds 512 team steps with FP16 observation storage, samples four team steps per batch after 64 steps of warmup, and updates every four environment steps using Adam at $2 \times 10^{-4}$ with gradient norm cap 10. Default target networks copy every 150 optimizer updates (Section~\ref{sec:mixing} details the EMA branch).
 
 \section{Local Q-Network, Guided Exploration, and Learning Algorithm}
 
 \subsection{Decentralized Q-Network (\texttt{AgentQ}) and Policy Export}
-Every value milestone shares one local actor \texttt{AgentQ} mapping each unit's $13{\times}13{\times}7$ crop $o_i$ to 21 action utilities. A spatial CNN applies two $3{\times}3$ convolutions ($7{\rightarrow}16$ stride~1, $16{\rightarrow}32$ stride~2, ReLU), flattens $32{\times}5{\times}5 = 800$ activations, and projects linearly with ReLU to $z_i^{\mathrm{sp}} \in \mathbb{R}^{128}$. In parallel, \texttt{LocalFeatures} extracts a 10-element tactical summary $f_i \in \mathbb{R}^{10}$ (Appendix~A) fed into a $10{\rightarrow}16{\rightarrow}21$ residual MLP whose bias-free output layer $W_{f2}$ initializes at zero. Across \texttt{01}--\texttt{02} (111,413 parameters), the base utility vector is
+Every value milestone shares one local actor \texttt{AgentQ} mapping each unit's $13{\times}13{\times}7$ crop $o_i$ to 21 action utilities. A spatial CNN applies two $3{\times}3$ convolutions ($7{\rightarrow}16$ stride~1, $16{\rightarrow}32$ stride~2, ReLU), flattens $32{\times}5{\times}5 = 800$ activations, and projects linearly with ReLU to $z_i^{\mathrm{sp}} \in \mathbb{R}^{128}$. In parallel, \texttt{LocalFeatures} extracts a 10-element tactical summary $f_i \in \mathbb{R}^{10}$ (Appendix~\ref{app:feat}) fed into a $10{\rightarrow}16{\rightarrow}21$ residual MLP whose bias-free output layer $W_{f2}$ initializes at zero. Across \texttt{01}--\texttt{02} (111,413 parameters), the base utility vector is
 \begin{equation}
 Q_i^{\mathrm{base}}(o_i) = W_{\mathrm{head}} z_i^{\mathrm{sp}} + b_{\mathrm{head}} + W_{f2}\,\mathrm{ReLU}(W_{f1} f_i + b_{f1}).
 \label{eq:agentq_base}
@@ -166,7 +188,7 @@ Milestones \texttt{03}--\texttt{09} set $Q_i(o_i, a) = \psi_i(o_i, a)$, while \t
 \end{equation}
 
 \subsection{Guided Exploration and Behavior Distribution}
-Let $\rho_i = (E - F)_+ / (0.1 + E + F)$ measure local HP disadvantage at the stay cell (Appendix~A). From the two largest Q-values define action-gap uncertainty $u_i = \exp[-(Q_{(1)} - Q_{(2)})/0.25]$. From \texttt{03} onward, the exploration probability at environment step $k$ is
+Let $\rho_i = (E - F)_+ / (0.1 + E + F)$ measure local HP disadvantage at the stay cell (Appendix~\ref{app:feat}). From the two largest Q-values define action-gap uncertainty $u_i = \exp[-(Q_{(1)} - Q_{(2)})/0.25]$. From \texttt{03} onward, the exploration probability at environment step $k$ is
 \begin{equation}
 \begin{split}
 \varepsilon_i &= 0.08 + 0.92\bigl[d_k + (1 - d_k)(0.12 u_i + 0.18 \rho_i)\bigr], \\
@@ -174,7 +196,7 @@ d_k &= 2^{-k/1000}.
 \end{split}
 \label{eq:eps}
 \end{equation}
-Let $\mathcal{A}_i^{\mathrm{leg}}$ denote legal actions with finite \texttt{H8} score $s_i^{H8}$, and $H_i^{\mathrm{top}} = \{a \in \mathcal{A}_i^{\mathrm{leg}} : s_i^{H8}(a) > \max_{a'} s_i^{H8}(a') - 10^{-5}\}$. A live unit receives an informative teacher set $H_i = H_i^{\mathrm{top}}$ iff $|\mathcal{A}_i^{\mathrm{leg}}| = 1$ or $|H_i^{\mathrm{top}}| < |\mathcal{A}_i^{\mathrm{leg}}|$ (multi-action tied legal sets yield $H_i = \emptyset$, whereas a single finite legal action remains informative). With safe-retreat set $\mathcal{R}_i$ (Appendix~A) and $\mathcal{U}(S)$ uniform on $S$, when $H_i \neq \emptyset$ the teacher prior and retreat blend are
+Let $\mathcal{A}_i^{\mathrm{leg}}$ denote legal actions with finite \texttt{H8} score $s_i^{H8}$, and $H_i^{\mathrm{top}} = \{a \in \mathcal{A}_i^{\mathrm{leg}} : s_i^{H8}(a) > \max_{a'} s_i^{H8}(a') - 10^{-5}\}$. A live unit receives an informative teacher set $H_i = H_i^{\mathrm{top}}$ iff $|\mathcal{A}_i^{\mathrm{leg}}| = 1$ or $|H_i^{\mathrm{top}}| < |\mathcal{A}_i^{\mathrm{leg}}|$ (multi-action tied legal sets yield $H_i = \emptyset$, whereas a single finite legal action remains informative). With safe-retreat set $\mathcal{R}_i$ (Appendix~\ref{app:feat}) and $\mathcal{U}(S)$ uniform on $S$, when $H_i \neq \emptyset$ the teacher prior and retreat blend are
 \begin{align}
 h_i &= 0.75\,\mathcal{U}(H_i) + 0.25\,\mathrm{softmax}_{\mathrm{legal}}(s_i^{H8}), \label{eq:prior} \\
 \beta_i &= \frac{2\rho_i}{1 + \rho_i}\mathbf{1}_{\{\mathcal{R}_i \neq \emptyset\}}, \qquad p_i = (1 - \beta_i)h_i + \beta_i\,\mathcal{U}(\mathcal{R}_i). \label{eq:blend}
@@ -188,13 +210,13 @@ g_i(a) &\propto p_i(a)\exp\bigl[\mathrm{clip}\bigl((Q_i(a) - M_i)/0.25, -3, 0\bi
 With neither advice source, exploration falls back to $\mathcal{U}(\mathcal{A})$. Only $h_i$ restricts to legal actions; the 30\% uniform term, greedy actor $\arg\max$, and margin competitor $\mathcal{A}\setminus H_i$ span all 21 actions, and the $0.30/21$ floor holds conditional on exploration.
 
 \subsection{Three Loss Terms and End-to-End Learning Loop}
-Write $\ell_i = \mathbf{1}_{\{m_i = 1 \land H_i \neq \emptyset\}}$ for a live row with an informative \texttt{H8} label; sums run over minibatch slots. Define teacher--retreat conflict $\kappa_i = \mathbf{1}_{\{\mathcal{R}_i \neq \emptyset \land H_i \neq \emptyset \land H_i \cap \mathcal{R}_i = \emptyset\}}$ and trust weight $\omega_i = 1 - \beta_i$ if $\kappa_i = 1$ else $1$. For labeled rows let $\Delta_i = \bigl[0.2 + \max_{a \notin H_i} Q_i(a) - \max_{a \in H_i} Q_i(a)\bigr]_+$. The composite loss is \cite{hester2018dqfd}
+Write $\chi_i = \mathbf{1}_{\{m_i = 1 \land H_i \neq \emptyset\}}$ for a live row with an informative \texttt{H8} label and $j_i = b_{\mathrm{team}} b'_i$ for a continuing unit; sums run over minibatch slots. Define teacher--retreat conflict $\kappa_i = \mathbf{1}_{\{\mathcal{R}_i \neq \emptyset \land H_i \neq \emptyset \land H_i \cap \mathcal{R}_i = \emptyset\}}$ and trust weight $\omega_i = 1 - \beta_i$ if $\kappa_i = 1$ else $1$. For labeled rows let $\Delta_i = \bigl[0.2 + \max_{a \notin H_i} Q_i(a) - \max_{a \in H_i} Q_i(a)\bigr]_+$. The composite loss is \cite{hester2018dqfd}
 \begin{align}
-L_{H8} &= \frac{\sum_{i:\ell_i=1} \omega_i \Delta_i}{\max(1, \sum_i \ell_i)}, \label{eq:lh8} \\
+L_{H8} &= \frac{\sum_{i:\chi_i=1} \omega_i \Delta_i}{\max(1, \sum_i \chi_i)}, \label{eq:lh8} \\
 L_{\mathrm{risk}} &= \frac{\sum_{i:j_i=1} \mathrm{SmoothL1}\bigl(\hat{d}_i(o_i, a_i), \rho(o'_i) - \rho(o_i)\bigr)}{\max(1, \sum_i j_i)}, \label{eq:lrisk} \\
-L &= L_{\mathrm{TD}} + 0.2 L_{\mathrm{risk}} + 0.5 L_{H8}, \qquad j_i = b_{\mathrm{team}} b'_i, \label{eq:total_loss}
+L &= L_{\mathrm{TD}} + 0.2 L_{\mathrm{risk}} + 0.5 L_{H8}, \label{eq:total_loss}
 \end{align}
-with PyTorch default $\mathrm{SmoothL1}$ ($\beta = 1.0$). Teacher loss normalizes by labeled rows (applying $\omega_i$ in the numerator only), risk regression normalizes by continuing units, and team TD averages over team steps. Algorithm~1 summarizes the full training procedure for \texttt{03}--\texttt{10}.
+with PyTorch default $\mathrm{SmoothL1}$ (Huber threshold 1.0). Teacher loss normalizes by labeled rows (applying $\omega_i$ in the numerator only), risk regression normalizes by continuing units, and team TD averages over team steps. Algorithm~1 summarizes the full training procedure for \texttt{03}--\texttt{10}.
 
 \begin{figure}[!t]
 \centering
@@ -223,7 +245,7 @@ with PyTorch default $\mathrm{SmoothL1}$ ($\beta = 1.0$). Teacher loss normalize
 \rule{\linewidth}{0.8pt}
 \end{figure}
 
-\section{Mixing Architectures and Direct Controls}
+\section{Mixing Architectures and Direct Controls}\label{sec:mixing}
 
 \subsection{Milestones 03--04: Additive Mixing}
 For $q_i = Q_i(o_i, a_i)$, milestone \texttt{03} computes VDN as $\frac{1}{81}\sum_{i=1}^{81} m_i q_i$ \cite{sunehag2018vdn} using \texttt{JointReplay} and the three-way opponent pool (\texttt{Random}, \texttt{H8}, and frozen snapshot bank) under a 25/30-minute budget. Milestone \texttt{04} switches to \texttt{JointStateReplay}, adds a 20,377-parameter state CNN baseline $b(s, c)$ (zero-initialized output layer),
@@ -231,7 +253,7 @@ For $q_i = Q_i(o_i, a_i)$, milestone \texttt{03} computes VDN as $\frac{1}{81}\s
 Q_{\mathrm{tot}} = b(s, c) + \frac{1}{81}\sum_{i=1}^{81} m_i q_i,
 \label{eq:vdn_base}
 \end{equation}
-with divisor fixed at 81 even as casualties accumulate, adopts \texttt{H50Self50}, and extends \texttt{Hard} to 34 minutes. At each episode start, \texttt{H50Self50} draws \texttt{H8} with probability 0.5 or a greedy live self-play opponent \cite{brown1951fictitious} reading the current online network. Because \texttt{03}$\rightarrow$\texttt{04} jointly changes baseline, replay contents, opponent pool, and \texttt{Hard} budget (30$\rightarrow$34\,min), Table~\ref{tab:value_milestones} reflects that bundled transition rather than $b(s,c)$ alone.
+with divisor fixed at 81 even as casualties accumulate, adopts \texttt{H50Self50}, and extends \texttt{Hard} to 34 minutes. At each episode start, \texttt{H50Self50} draws \texttt{H8} with probability 0.5 or a greedy live self-play opponent reading the current online network (unlike fictitious play \cite{brown1951fictitious}, which best-responds to the average of past strategies). Because \texttt{03}$\rightarrow$\texttt{04} jointly changes baseline, replay contents, opponent pool, and \texttt{Hard} budget (30$\rightarrow$34\,min), Table~\ref{tab:value_milestones} reflects that bundled transition rather than $b(s,c)$ alone.
 
 \subsection{Milestones 05--06: Monotonic Mixing}
 A shared \texttt{StateEncoder} applies two convolutions ($7{\rightarrow}16$ $5{\times}5$ stride~3, $16{\rightarrow}24$ $3{\times}3$ stride~2, ReLU), $3{\times}3$ adaptive average pooling, concatenation with $c$, and a linear-ReLU layer to form $z \in \mathbb{R}^{64}$. Both monotonic mixers use 32 hidden channels and positive weights \cite{rashid2018qmix}:
@@ -318,7 +340,7 @@ Within the wall-clock matched 25/34-minute \texttt{H50Self50} block (\texttt{04}
 \label{fig:milestones}
 \end{figure}
 
-\subsection{Repeated Training, Replay Sensitivity, and Snapshot Pool}
+\subsection{Repeated Training, Replay Sensitivity, and Snapshot Pool}\label{sec:rerun}
 Across four identical-code executions of \texttt{10-QPLEX-DuelingQ}, \texttt{Hard} scores were 95.18 (\texttt{v71}, 35m), 95.08 (\texttt{V97}, 34m), 93.72 (\texttt{V95}, 35m), and 92.31 (\texttt{v26}, 35m), with 960/960 total Subtask~A wins (observed mean $94.07 \pm 1.35$, 2.87-point spread). Because these runs mix 34m and 35m \texttt{Hard} budgets and reuse training seeds, $94.07 \pm 1.35$ characterizes observed retraining spread rather than an unbiased mean/SE for the 25/34m submission \texttt{V97}. Repeated map seeds, fixed training seeds, and wall-clock stopping limit inference to unseen seeds; non-deterministic GPU kernels and wall-clock throughput jitter ($\sim 9\mathrm{k}$ fewer Hard steps in \texttt{v26} than \texttt{v71}) are plausible contributors, though isolating their respective shares requires deterministic-kernel, step-matched reruns.
 
 \begin{figure*}[!t]
@@ -332,12 +354,12 @@ In the 21-run post-hoc ablation suite around \texttt{v71} (25/35m, Fig.~\ref{fig
 
 Among targeted variants: \texttt{v22} ($\gamma = 0.95$, $\texttt{tw} = 0.65$) reached the highest tested \texttt{Easy} combination at 95.25 (95.15 transfer, 93.78 \texttt{Hard} vs.\ \texttt{v71}'s 94.89 / 95.15 / 95.18), without isolating $\gamma$ from \texttt{tw}. \texttt{A-retreat} (\texttt{v25}), bundling a retreat-as-teacher margin with radius-6 cohesion shaping, raised safe retreats taken from 1.3\% to 35.2\% and achieved 94.73 on \texttt{Hard} (48.86\% deaths, 96.17\% kills) with elongated 339.0-step \texttt{Hard} episodes, while scoring 93.68 on \texttt{Easy} and collapsing to 77.79 on \texttt{Easy}$\rightarrow$\texttt{Hard} transfer (82\% wins) due to passive kiting. \texttt{A-merged} (\texttt{v27}) disabled Easy overrides and gated Hard cohesion to the first 80 steps, recovering transfer to 94.09, but retaining radius-6 \texttt{power\_kernel} in Cell~11 raised Easy weak-state exposure from 12.0\% to 19.7\% (yielding \texttt{Easy} 93.89, \texttt{Hard} 93.19, transfer 94.09).
 
-Under the exact 25/34-minute budget of \texttt{V97}, \texttt{V96} replaced live self-play with a uniform 8-snapshot pool (saved every 12k steps). \texttt{V96} won 240/240 games and gained +0.10 on transfer (94.42), but fell $-1.06$ on \texttt{Hard} (94.02, 59.8\% deaths). A single contrast leaves open whether early-snapshot dilution or retraining variance drives the gap. Appendix~B (Table~\ref{tab:hp_axes}) consolidates all six explored hyperparameter axes---including teacher-weight schedules, learning-rate decay, EMA, and death-penalty sweeps---together with five summary observations.
+Under the exact 25/34-minute budget of \texttt{V97}, \texttt{V96} replaced live self-play with a uniform 8-snapshot pool (saved every 12k steps). \texttt{V96} won 240/240 games and gained +0.10 on transfer (94.42), but fell $-1.06$ on \texttt{Hard} (94.02, 59.8\% deaths). A single contrast leaves open whether early-snapshot dilution or retraining variance drives the gap. Appendix~\ref{app:hp} (Table~\ref{tab:hp_axes}) consolidates all six explored hyperparameter axes---including teacher-weight schedules, learning-rate decay, EMA, and death-penalty sweeps---together with five summary observations.
 
 \section{Policy-Gradient Track}
 
 \subsection{Networks and Execution}
-\texttt{MAPPOActor} (420,661 parameters) encodes the $13 \times 13 \times 7$ crop with two convolutions and concatenates its center cell before producing 21 logits. Tensor invalid-action masks suppress empty-cell attacks, obstructed moves, and blocked two-cell paths \cite{huang2022masking}. The exporter sharpens valid logits by $2.5\times$ (temperature 0.4) prior to categorical sampling. The centralized critic (350,497 parameters) fuses local crops with a $9 \times 9 \times 7$ global summary formed by averaging $5 \times 5$ spatial blocks. \texttt{ValueNorm} denormalizes predictions for GAE ($\gamma = 0.99$, $\lambda = 0.95$) and normalizes targets.
+\texttt{MAPPOActor} (420,661 parameters) encodes the $13 \times 13 \times 7$ crop with two convolutions and concatenates its center cell before producing 21 logits. Tensor invalid-action masks suppress empty-cell attacks, obstructed moves, and blocked two-cell paths \cite{huang2022masking}. The exporter sharpens valid logits by $2.5\times$ (temperature 0.4) prior to categorical sampling. The centralized critic (350,497 parameters) fuses local crops with a $9 \times 9 \times 7$ global summary formed by averaging $5 \times 5$ spatial blocks. \texttt{ValueNorm} denormalizes predictions for GAE \cite{schulman2016gae} ($\gamma = 0.99$, $\lambda = 0.95$) and normalizes targets.
 
 \subsection{Rewards and Curriculum}
 Policy training uses a $-0.005$ step reward. Let $\mu_t = \sum_i m_{i,t} r_{i,t} / \max(1, \sum_i m_{i,t})$ be the living-team mean and $\Phi_i(o) = \sum_{x,y} o[x,y,3]$ the visible enemy count (which can change at crop boundaries without adjacent contact). With next-observation validity $v'_{i,t}$, the per-slot reward is
@@ -355,7 +377,7 @@ With marginal ratio $r = \pi_\theta(a_i \mid o_i) / \pi_{\mathrm{old}}(a_i \mid 
 L_{\mathrm{SPO}} = \mathbb{E}_{t,i}\!\left[rA - \frac{|A|}{2\varepsilon_{\mathrm{spo}}}(r - 1)^2\right], \qquad \varepsilon_{\mathrm{spo}} = 0.2.
 \label{eq:spo}
 \end{equation}
-Both versions optimize $\mathcal{L}_{\mathrm{pg}} = -J_{\mathrm{actor}} + 0.5\,\mathcal{L}_{\mathrm{critic}} - c_H \mathcal{H}(\pi)$, where $\mathcal{L}_{\mathrm{critic}}$ averages $\max\{\mathrm{SmoothL1}_{\beta=2}(\hat{v}_{\mathrm{n}}, y_{\mathrm{n}}), \mathrm{SmoothL1}_{\beta=2}(\hat{v}_{\mathrm{clip}}, y_{\mathrm{n}})\}$ on normalized values (value clip 0.2) and $c_H$ decays linearly $0.01{\rightarrow}0.002$ over wall-clock progress. \texttt{MASPO V3.0} specifically clamps log-ratios to $[-10, 10]$ and logs \texttt{approx\_kl} (0.0044), whereas \texttt{MAPPO V2.6} exponentiates unclamped log-ratios directly; both log \texttt{clip\_frac} for ratio-band exceedance. Each rollout uses 128 environment steps, four epochs, minibatches of 2,048 live-unit rows, and gradient norm cap 0.5.
+Both versions optimize $\mathcal{L}_{\mathrm{pg}} = -J_{\mathrm{actor}} + 0.5\,\mathcal{L}_{\mathrm{critic}} - c_H \mathcal{H}(\pi)$, where $\mathcal{L}_{\mathrm{critic}}$ averages $\max\{\mathrm{SmoothL1}_{2}(\hat{v}_{\mathrm{n}}, y_{\mathrm{n}}), \mathrm{SmoothL1}_{2}(\hat{v}_{\mathrm{clip}}, y_{\mathrm{n}})\}$ on normalized values ($\mathrm{SmoothL1}_2$: Huber threshold 2; value clip 0.2) and $c_H$ decays linearly $0.01{\rightarrow}0.002$ over wall-clock progress. \texttt{MASPO V3.0} specifically clamps log-ratios to $[-10, 10]$ and logs \texttt{approx\_kl} (0.0044), whereas \texttt{MAPPO V2.6} exponentiates unclamped log-ratios directly; both log \texttt{clip\_frac} for ratio-band exceedance. Each rollout uses 128 environment steps, four epochs, minibatches of 2,048 live-unit rows, and gradient norm cap 0.5.
 
 \texttt{CombatGuard} scores export candidates with win fractions $W$, death percentage $D$, and length $L$ via $W_{c,15} + 0.5 W_{H8,10} - 0.003 D_{c,15} - 0.0015[L_{c,15} - 120]_+$, requiring $\ge 3$ snapshots, 15 combat episodes, five \texttt{H8} episodes, and $L_{c,15} \le 220$. At export, rollback triggers if final combat length $> 200$, win rate $< 0.5$, or score falls $> 0.10$ below the saved best.
 
@@ -395,7 +417,7 @@ V3.0 & SPO on V2.6 setup & 34.1 & 100 / 93.6 & \textbf{100 / 94.9} & 96 / 90.2 \
 
 Table~\ref{tab:policy_prog} traces all thirteen policy-gradient iterations. The short \texttt{V1} pilot lost every \texttt{Staff Base} game; gating (\texttt{V1.1 Pilot}) recovered performance, whereas extending its budget without combat guarding regressed (\texttt{V1.1 Long}). Adding tensor invalid-action masking (\texttt{V2.0}) \cite{huang2022masking} coincided with a drop in \texttt{Hard} deaths from 77.1\% to 49.5\%. Introducing \texttt{Easy} zone-channel dropout (\texttt{V2.3}) lifted transfer win rate by +22 percentage points over \texttt{V2.2} (supporting multi-seed testing of zone dropout, though transfer scores alone cannot isolate coordinate memorization in crop-only actors). Expanding the opponent archive to 64 with PFSP \cite{vinyals2019alphastar} (\texttt{V2.4}) degraded \texttt{Hard} and transfer under the short wall-clock cap.
 
-Three ablation transitions clarify the final design. First, introducing raw \texttt{H8} without a step penalty (\texttt{V2.1}) allowed general-sum stalling up to the 500-step limit, pulling \texttt{Easy} win rate down to 75\%; adding a per-step cost ($-0.002$) with noisy \texttt{H8} (\texttt{V2.2}) eliminated stalling and raised \texttt{Hard} score to 94.4. Second, \texttt{V2.5}'s mixed guard averaged easy \texttt{Random} episodes into its selection window and saved noisy checkpoints (\texttt{Hard} 88\% / 81.4), whereas restricting \texttt{CombatGuard} to combat-only episodes (\texttt{opp != 'random'}) in \texttt{V2.6} restored \texttt{Easy} and transfer to 100\% / 96.0. Third, on \texttt{Easy}, \texttt{MASPO V3.0} converged to an aggressive rush (52.9 steps, 64.32\% deaths, score 93.57), while \texttt{MAPPO V2.6} learned more disciplined spacing (152.8 steps, 40.12\% deaths, score 95.96) that transferred directly to \texttt{Hard} (38.94\% deaths, score 96.03).
+Three ablation transitions clarify the final design. First, introducing raw \texttt{H8} without a step penalty (\texttt{V2.1}) allowed general-sum stalling up to the 500-step limit, pulling \texttt{Easy} win rate down to 75\%; adding a per-step cost ($-0.005$, the \texttt{step\_reward} used from \texttt{V2.2} onward) with noisy \texttt{H8} (\texttt{V2.2}) eliminated stalling and raised \texttt{Hard} score to 94.4. Second, \texttt{V2.5}'s mixed guard averaged easy \texttt{Random} episodes into its selection window and saved noisy checkpoints (\texttt{Hard} 88\% / 81.4), whereas restricting \texttt{CombatGuard} to combat-only episodes (\texttt{opp != 'random'}) in \texttt{V2.6} restored \texttt{Easy} and transfer to 100\% / 96.0. Third, on \texttt{Easy}, \texttt{MASPO V3.0} converged to an aggressive rush (52.9 steps, 64.32\% deaths, score 93.57), while \texttt{MAPPO V2.6} learned more disciplined spacing (152.8 steps, 40.12\% deaths, score 95.96) that transferred directly to \texttt{Hard} (38.94\% deaths, score 96.03).
 
 \begin{figure*}[!t]
 \centering
@@ -503,7 +525,7 @@ Best observed & \texttt{V97}: 50/50 Hard wins, 49.10\% deaths (95.08). & \texttt
 
 Table~\ref{tab:track_cmp} contrasts the final value and policy paradigms.
 
-\subsection{Checkpoint Selection and Side Dependence}
+\subsection{Checkpoint Selection and Side Dependence}\label{sec:ckpt}
 We select \texttt{V97} within the matched 25/34m ladder for its top observed \texttt{Hard} score (95.08) and recovery over \texttt{07} on \texttt{Easy} and transfer. Although \texttt{Staff Base} never enters training, using its \texttt{Hard} score for post-hoc selection---combined with a 2.87-point identical-code spread---qualifies the +0.11 margin over \texttt{07}. Furthermore, beating \texttt{H8}'s score against a shared fixed benchmark (\texttt{Staff Base}) does not establish non-transitive superiority across unseen opponents \cite{balduzzi2019open}.
 
 Formal Subtask~A evaluation also tests only Red's side. Swapping sides in our standalone \texttt{H8} versus \texttt{Staff Base} verification (140 games total across \texttt{Easy} and \texttt{Hard}) confirms measurable directional asymmetry even within Subtask~A: \texttt{H8} still swept 20/20 \texttt{Easy} and 50/50 \texttt{Hard} as Blue, but suffered higher casualties (+2.78~pp \texttt{Easy} to 60.93\%; +0.89~pp \texttt{Hard} to 57.43\%) and hit the 500-step limit once per setting (0/70 timeouts as Red). The underlying mechanism (action-submission order / engine tie-breaking versus policy directional bias) remains open.
@@ -512,12 +534,15 @@ Formal Subtask~A evaluation also tests only Red's side. Swapping sides in our st
 Wilson intervals quantify win-rate uncertainty but not casualty- or length-difference uncertainty across paired map seeds, which requires per-episode logs not retained in summary manifests. Measuring training-seed sensitivity requires independent retraining seeds rather than single-seed runs. Matching wall-clock budgets answers a practical resource-constrained question, whereas matching environment steps and optimizer updates would isolate sample efficiency; logging replay transition age would directly test the proposed staleness hypothesis.
 
 \subsection{Conclusions}
-Against \texttt{Staff Base} on \texttt{Hard}, the guided \texttt{VDN-H8} package raised the score from 24.26 to 93.98 and wins from 10/50 to 50/50. Among the seven value architectures matched at 25/34 minutes, \texttt{QPLEX-DuelingQ} (\texttt{V97}) recorded the highest observed \texttt{Hard} score (95.08, +0.11 over \texttt{07}), matching \texttt{H8}'s 50/50 wins with 7.44 percentage points fewer deaths in longer engagements (73.0 vs.\ 48.2 steps; cross-run sensitivity in Section~VI-A). On the policy track (trained for 12/22 minutes), \texttt{MASPO V3.0} achieved 50/50 \texttt{Hard} wins in 50.7 steps (94.93) and \texttt{MAPPO V2.6} led zero-shot transfer (96.03). Deployment selection therefore hinges on the target map regime and the trade-off between survival margin and engagement speed.
+Against \texttt{Staff Base} on \texttt{Hard}, the guided \texttt{VDN-H8} package raised the score from 24.26 to 93.98 and wins from 10/50 to 50/50. Among the seven value architectures matched at 25/34 minutes, \texttt{QPLEX-DuelingQ} (\texttt{V97}) recorded the highest observed \texttt{Hard} score (95.08, +0.11 over \texttt{07}), matching \texttt{H8}'s 50/50 wins with 7.44 percentage points fewer deaths in longer engagements (73.0 vs.\ 48.2 steps; cross-run sensitivity in Section~\ref{sec:rerun}). On the policy track (trained for 12/22 minutes), \texttt{MASPO V3.0} achieved 50/50 \texttt{Hard} wins in 50.7 steps (94.93) and \texttt{MAPPO V2.6} led zero-shot transfer (96.03). Deployment selection therefore hinges on the target map regime and the trade-off between survival margin and engagement speed.
+
+\section*{Use of AI Tools}
+AI assistants (Claude, Gemini, ChatGPT) were used for code generation and debugging, experiment orchestration, and drafting and editing text. The authors specified the algorithms and experiments, checked the reported numbers against run outputs, and take responsibility for all content.
 
 \appendix
 \renewcommand{\thesection}{\Alph{section}}
 
-\section{Local Features, \texttt{Q23} Action Features, and Retreat Rules}
+\section{Local Features, \texttt{Q23} Action Features, and Retreat Rules}\label{app:feat}
 \textit{Ten-element \texttt{LocalFeatures} ($f_i \in \mathbb{R}^{10}$):} Used by \texttt{AgentQ}'s residual branch \eqref{eq:agentq_base} across all ten value milestones and by \texttt{QMIX-PE} \eqref{eq:qmix_pe}, $f_i$ is zeroed for dead slots ($\mathbf{1}_{o_{6,6,1} > 0}$) and concatenates:
 \begin{equation}
 \begin{split}
@@ -555,7 +580,7 @@ Indices & Count & Definition \\
 \end{tabularx}
 \end{table}
 
-\section{Hyperparameter Sensitivity and Ablation Observations}
+\section{Hyperparameter Sensitivity and Ablation Observations}\label{app:hp}
 Table~\ref{tab:hp_axes} synthesizes the six hyperparameter and training-design axes evaluated strictly under Subtask~A against \texttt{Staff Base}, and Table~\ref{tab:ablation_catalog} provides the complete per-run specification for every completed ablation variant (\texttt{v71} and \texttt{v4}--\texttt{v27}). To read run IDs unambiguously: lowercase \texttt{vXX} (\texttt{v4}--\texttt{v27}) denotes individual 25/35m Kaggle ablation runs branched directly from the \texttt{v71} reference notebook (IDs reflect execution order, not cumulative stacking), whereas uppercase \texttt{VXX} (\texttt{V96}--\texttt{V100}) denotes wall-clock matched 25/34m control runs on the \texttt{QPLEX} family (\texttt{V100}: \texttt{07-Base}, \texttt{V99}: \texttt{08-EMA}, \texttt{V98}: \texttt{09-ActHeads}, \texttt{V97}: \texttt{10-DuelingQ}, \texttt{V96}: snapshot-pool control).
 
 
@@ -597,7 +622,7 @@ Self-play pool \& budget & Live self-play: \texttt{v71} (25/35m: 95.18~H) vs.\ \
 \end{enumerate}
 
 \section{Reproducibility and Artifact Provenance}
-The core source code, the ten canonical value-milestone notebooks (\texttt{01}--\texttt{10}), all thirteen policy-track iteration notebooks (\texttt{V0}--\texttt{MASPO V3.0}, archived under \texttt{notebooks/submission/versions/archive/policy/}, alongside the final submission notebook \texttt{A\_policy\_based.ipynb} which retains \texttt{ALG\_NAME="mappo"} for export-contract compatibility), evaluation scripts, and the compiled \texttt{H8} teacher artifact are publicly archived at \url{https://github.com/LO2D168/magent-battle-zones-rl} (the standalone \texttt{H8} TorchScript model is also hosted on Kaggle under \texttt{lo2dcoder/heuristic/PyTorch/default/1}). Within the repository, the ten value configurations are indexed by historical design IDs (e.g., \texttt{v71} specifies the architecture for milestone \texttt{10}, whose 25/34m execution in Table~\ref{tab:value_milestones} is \texttt{V97}); pre-\texttt{H50Self50} rows (\texttt{01}--\texttt{03}) come from the earlier 25/30m executions. The 20 post-hoc ablation variants (\texttt{v4}--\texttt{v27}) are not stored as separate files in the GitHub repository; they were executed as revision commits of the Kaggle notebook [https://www.kaggle.com/code/trminbo/qplex-v71-bgpbo-qg03-1c2ad33840c6] branched directly from \texttt{v71}, and Table~\ref{tab:ablation_catalog} summarizes the principal configuration and algorithm changes for each run relative to the archived \texttt{v71} baseline.
+The core source code, the ten canonical value-milestone notebooks (\texttt{01}--\texttt{10}), all thirteen policy-track iteration notebooks (\texttt{V0}--\texttt{MASPO V3.0}, archived under \texttt{notebooks/submission/versions/archive/policy/}, alongside the final submission notebook \texttt{A\_policy\_based.ipynb} which retains \texttt{ALG\_NAME="mappo"} for export-contract compatibility), evaluation scripts, and the compiled \texttt{H8} teacher artifact are publicly archived at \url{https://github.com/LO2D168/magent-battle-zones-rl} (the standalone \texttt{H8} TorchScript model is also hosted on Kaggle under \texttt{lo2dcoder/heuristic/PyTorch/default/1}). Within the repository, the ten value configurations are indexed by historical design IDs (e.g., \texttt{v71} specifies the architecture for milestone \texttt{10}, whose 25/34m execution in Table~\ref{tab:value_milestones} is \texttt{V97}); pre-\texttt{H50Self50} rows (\texttt{01}--\texttt{03}) come from the earlier 25/30m executions. The 20 post-hoc ablation variants (\texttt{v4}--\texttt{v27}) are not stored as separate files in the GitHub repository; they were executed as revision commits of the Kaggle notebook \url{https://www.kaggle.com/code/trminbo/qplex-v71-bgpbo-qg03-1c2ad33840c6} branched directly from \texttt{v71}, and Table~\ref{tab:ablation_catalog} summarizes the principal configuration and algorithm changes for each run relative to the archived \texttt{v71} baseline.
 
 
 
@@ -613,8 +638,8 @@ The core source code, the ten canonical value-milestone notebooks (\texttt{01}--
 \toprule
 Run & Exact Parameter / Code Changes Relative to \texttt{v71} & Purpose / Hypothesis Tested & E$\rightarrow$E & H$\rightarrow$H \\
 \midrule
-\texttt{v71} & Reference baseline: 512/4 cap./batch, \texttt{warmup}=64, \texttt{target\_every}=150, $\gamma{=}0.99$, $\mathrm{lr}{=}2{\times}10^{-4}$, \texttt{grad\_clip}=10, \texttt{tw}=0.5, \texttt{margin}=0.2, \texttt{risk\_w}=0.2, \texttt{guidance\_w}=0.7, $\epsilon_{\mathrm{end}}{=}0.08$, $\epsilon_{\mathrm{hl}}{=}1\mathrm{k}$, $q_{\mathrm{temp}}{=}0.25$, \texttt{retreat\_cut}=0.5, \texttt{dp}=$-1.0$, Cell~11 \texttt{power\_kernel} $r{\le}3$. & Reference 25/35m \texttt{QPLEX-DuelingQ} baseline from which every \texttt{v4}--\texttt{v27} run branches. & 94.89 & \textbf{95.18} \\
-\texttt{v4} & 4096/16 cap./batch (\texttt{warmup}=256, \texttt{target\_every}=300), $\mathrm{lr}{=}3{\times}10^{-4}$, \texttt{grad\_clip}=5, $\epsilon_{\mathrm{end}}{=}0.05$, $\epsilon_{\mathrm{hl}}{=}4\mathrm{k}$, $\epsilon_{\mathrm{unc}}{=}0.08$, $\epsilon_{\mathrm{weak}}{=}0.12$, \texttt{guidance\_w}=0.5, $q_{\mathrm{temp}}{=}0.15$, \texttt{risk\_w}=0.1, \texttt{tw}=0.1, \texttt{margin}=0.1. & Test large-batch off-policy scaling with weaker exploration guidance and sharply reduced \texttt{H8} supervision. & 94.00 & 93.75 \\
+\texttt{v71} & Reference baseline: 512/4 cap./batch, \texttt{warmup}=64, \texttt{target\_every}=150, $\gamma{=}0.99$, $\mathrm{lr}{=}2{\times}10^{-4}$, \texttt{grad\_clip}=10, \texttt{tw}=0.5, \texttt{margin}=0.2, \texttt{risk\_w}=0.2, \texttt{guidance\_w}=0.7, $\varepsilon_{\mathrm{end}}{=}0.08$, $\varepsilon_{\mathrm{hl}}{=}1\mathrm{k}$, $q_{\mathrm{temp}}{=}0.25$, \texttt{retreat\_cut}=0.5, \texttt{dp}=$-1.0$, Cell~11 \texttt{power\_kernel} $r{\le}3$. & Reference 25/35m \texttt{QPLEX-DuelingQ} baseline from which every \texttt{v4}--\texttt{v27} run branches. & 94.89 & \textbf{95.18} \\
+\texttt{v4} & 4096/16 cap./batch (\texttt{warmup}=256, \texttt{target\_every}=300), $\mathrm{lr}{=}3{\times}10^{-4}$, \texttt{grad\_clip}=5, $\varepsilon_{\mathrm{end}}{=}0.05$, $\varepsilon_{\mathrm{hl}}{=}4\mathrm{k}$, $\varepsilon_{\mathrm{unc}}{=}0.08$, $\varepsilon_{\mathrm{weak}}{=}0.12$, \texttt{guidance\_w}=0.5, $q_{\mathrm{temp}}{=}0.15$, \texttt{risk\_w}=0.1, \texttt{tw}=0.1, \texttt{margin}=0.1. & Test large-batch off-policy scaling with weaker exploration guidance and sharply reduced \texttt{H8} supervision. & 94.00 & 93.75 \\
 \texttt{v5} & Same large-batch/LR/exploration setup as \texttt{v4} (4096/16, $\mathrm{lr}{=}3{\times}10^{-4}$, \texttt{target\_every}=300), replacing fixed \texttt{tw}=0.1 with fast exponential decay \texttt{tw}: $0.25{\rightarrow}0.02$ (\texttt{hl}=6k steps). & Test fast teacher annealing so early imitation seeds formation while late training optimizes RL freely. & 93.91 & 94.06 \\
 \texttt{v6} & Medium replay 1024/8 (\texttt{warmup}=128, \texttt{target\_every}=200) + heavier \texttt{dead\_penalty}=$-1.5$. & Test survival-weighted rewards paired with $2\times$ larger replay buffer and batch size. & 94.66 & 93.94 \\
 \texttt{v7} & Keeps 512/4; sets \texttt{dead\_penalty}=$-1.5$, lowers \texttt{retreat\_cut}: $0.5{\rightarrow}0.35$, raises \texttt{risk\_w}: $0.2{\rightarrow}0.25$. & Isolate survival bias (harsher death penalty, looser retreat admission, stronger risk head) at 512/4. & 92.13 & 93.78 \\
@@ -642,26 +667,31 @@ Run & Exact Parameter / Code Changes Relative to \texttt{v71} & Purpose / Hypoth
 \end{flushleft}
 \end{table*}
 
-\begin{thebibliography}{17}
+\begin{thebibliography}{22}
 \footnotesize
 \setlength{\itemsep}{0.9pt}
+\bibitem{zheng2018magent} L. Zheng \emph{et al.}, ``MAgent: A many-agent reinforcement learning platform for artificial collective intelligence,'' in \emph{Proc. AAAI}, 2018.
 \bibitem{sunehag2018vdn} P. Sunehag \emph{et al.}, ``Value-decomposition networks for cooperative multi-agent learning based on team reward,'' in \emph{Proc. AAMAS}, 2018.
 \bibitem{rashid2018qmix} T. Rashid \emph{et al.}, ``QMIX: Monotonic value function factorisation for deep multi-agent reinforcement learning,'' in \emph{Proc. ICML}, 2018.
-\bibitem{zaheer2017deepsets} M. Zaheer \emph{et al.}, ``Deep sets,'' in \emph{Adv. Neural Inf. Process. Syst. (NeurIPS)}, 2017.
 \bibitem{wang2021qplex} J. Wang \emph{et al.}, ``QPLEX: Duplex dueling multi-agent Q-learning,'' in \emph{Proc. ICLR}, 2021.
-\bibitem{vanhasselt2016ddqn} H. van Hasselt, A. Guez, and D. Silver, ``Deep reinforcement learning with double Q-learning,'' in \emph{Proc. AAAI}, 2016.
-\bibitem{wang2016dueling} Z. Wang \emph{et al.}, ``Dueling network architectures for deep reinforcement learning,'' in \emph{Proc. ICML}, 2016.
-\bibitem{lillicrap2016ddpg} T. P. Lillicrap \emph{et al.}, ``Continuous control with deep reinforcement learning,'' in \emph{Proc. ICLR}, 2016.
-\bibitem{hester2018dqfd} T. Hester \emph{et al.}, ``Deep Q-learning from demonstrations,'' in \emph{Proc. AAAI}, 2018.
-\bibitem{zheng2018magent} L. Zheng \emph{et al.}, ``MAgent: A many-agent reinforcement learning platform for artificial collective intelligence,'' in \emph{Proc. AAAI}, 2018.
-\bibitem{schulman2017ppo} J. Schulman \emph{et al.}, ``Proximal policy optimization algorithms,'' \emph{arXiv preprint arXiv:1707.06347}, 2017.
 \bibitem{yu2022mappo} C. Yu \emph{et al.}, ``The surprising effectiveness of PPO in cooperative multi-agent games,'' in \emph{Adv. Neural Inf. Process. Syst. (NeurIPS)}, 2022.
 \bibitem{xie2024spo} Z. Xie, Q. Zhang, F. Yang, M. Hutter, and R. Xu, ``Simple policy optimization,'' \emph{arXiv preprint arXiv:2401.16025}, 2024 (v9, rev. Jul. 2025). [Online]. Available: \url{https://arxiv.org/abs/2401.16025}
-\bibitem{huang2022masking} S. Huang and S. Onta\~n\'on, ``A closer look at invalid action masking in policy gradient algorithms,'' in \emph{Proc. Int. FLAIRS Conf.}, vol.~35, 2022.
-\bibitem{brown1951fictitious} G. W. Brown, ``Iterative solution of games by fictitious play,'' in \emph{Activity Analysis of Production and Allocation}, 1951.
-\bibitem{balduzzi2019open} D. Balduzzi \emph{et al.}, ``Open-ended learning in symmetric zero-sum games,'' in \emph{Proc. ICML}, 2019.
-\bibitem{vinyals2019alphastar} O. Vinyals \emph{et al.}, ``Grandmaster level in StarCraft II using multi-agent reinforcement learning,'' \emph{Nature}, vol.~575, pp.~350--354, 2019.
 \bibitem{kuba2022trust} J. G. Kuba \emph{et al.}, ``Trust region policy optimisation in multi-agent reinforcement learning,'' in \emph{Proc. ICLR}, 2022.
+\bibitem{wilson1927} E. B. Wilson, ``Probable inference, the law of succession, and statistical inference,'' \emph{J. Amer. Statist. Assoc.}, vol.~22, no.~158, pp.~209--212, 1927.
+\bibitem{tan1993iql} M. Tan, ``Multi-agent reinforcement learning: Independent vs. cooperative agents,'' in \emph{Proc. ICML}, 1993.
+\bibitem{mnih2015dqn} V. Mnih \emph{et al.}, ``Human-level control through deep reinforcement learning,'' \emph{Nature}, vol.~518, pp.~529--533, 2015.
+\bibitem{vanhasselt2016ddqn} H. van Hasselt, A. Guez, and D. Silver, ``Deep reinforcement learning with double Q-learning,'' in \emph{Proc. AAAI}, 2016.
+\bibitem{kingma2015adam} D. P. Kingma and J. Ba, ``Adam: A method for stochastic optimization,'' in \emph{Proc. ICLR}, 2015.
+\bibitem{hester2018dqfd} T. Hester \emph{et al.}, ``Deep Q-learning from demonstrations,'' in \emph{Proc. AAAI}, 2018.
+\bibitem{brown1951fictitious} G. W. Brown, ``Iterative solution of games by fictitious play,'' in \emph{Activity Analysis of Production and Allocation}, 1951.
+\bibitem{zaheer2017deepsets} M. Zaheer \emph{et al.}, ``Deep sets,'' in \emph{Adv. Neural Inf. Process. Syst. (NeurIPS)}, 2017.
+\bibitem{lillicrap2016ddpg} T. P. Lillicrap \emph{et al.}, ``Continuous control with deep reinforcement learning,'' in \emph{Proc. ICLR}, 2016.
+\bibitem{wang2016dueling} Z. Wang \emph{et al.}, ``Dueling network architectures for deep reinforcement learning,'' in \emph{Proc. ICML}, 2016.
+\bibitem{huang2022masking} S. Huang and S. Onta\~n\'on, ``A closer look at invalid action masking in policy gradient algorithms,'' in \emph{Proc. Int. FLAIRS Conf.}, vol.~35, 2022.
+\bibitem{schulman2016gae} J. Schulman, P. Moritz, S. Levine, M. Jordan, and P. Abbeel, ``High-dimensional continuous control using generalized advantage estimation,'' in \emph{Proc. ICLR}, 2016.
+\bibitem{schulman2017ppo} J. Schulman \emph{et al.}, ``Proximal policy optimization algorithms,'' \emph{arXiv preprint arXiv:1707.06347}, 2017.
+\bibitem{vinyals2019alphastar} O. Vinyals \emph{et al.}, ``Grandmaster level in StarCraft II using multi-agent reinforcement learning,'' \emph{Nature}, vol.~575, pp.~350--354, 2019.
+\bibitem{balduzzi2019open} D. Balduzzi \emph{et al.}, ``Open-ended learning in symmetric zero-sum games,'' in \emph{Proc. ICML}, 2019.
 \end{thebibliography}
 
 \end{document}
